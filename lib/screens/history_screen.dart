@@ -76,6 +76,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
           DateFormat.yMMMd('pl_PL').format(game.date),
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
+        subtitle: Text(game.summary),
         trailing: game.finished
             ? const Icon(MyCustomIcons.trophy, color: PodiumBox.gold, size: 40)
             : const Icon(

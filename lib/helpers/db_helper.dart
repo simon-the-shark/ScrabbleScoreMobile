@@ -62,13 +62,14 @@ class DatabaseHelper {
     return rows.map(SavedGame.fromRow).toList();
   }
 
-  static Future<SavedGame?> fetchLast() async {
+  /// Games that can be resumed, the latest first.
+  static Future<List<SavedGame>> fetchUnfinished() async {
     final rows = await (await db()).query(
       'games',
+      where: 'finished = 0',
       orderBy: 'date DESC',
-      limit: 1,
     );
-    return rows.isEmpty ? null : SavedGame.fromRow(rows.first);
+    return rows.map(SavedGame.fromRow).toList();
   }
 
   static Future<SavedGame?> findBySession(String code) async {

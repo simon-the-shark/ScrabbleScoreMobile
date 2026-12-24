@@ -42,7 +42,7 @@ void main() {
     });
     await old.close();
 
-    final game = Game()..loadGame((await DatabaseHelper.fetchLast())!);
+    final game = Game()..loadGame((await DatabaseHelper.fetchAll()).first);
     expect(scores(game), [('Ola', 9), ('Ala', 7)]);
   });
 
@@ -61,7 +61,7 @@ void main() {
     expect(scores(game), [('Ola', 16), ('Ala', 14), ('< Gracz 2 >', -4)]);
 
     await waitFor(() => game.dbId != null);
-    final saved = (await DatabaseHelper.fetchLast())!;
+    final saved = (await DatabaseHelper.fetchAll()).first;
     expect(saved.finished, isTrue);
     expect(saved.points, [14, -4, 16, 0]);
   });
