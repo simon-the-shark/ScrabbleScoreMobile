@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../helpers/session_api.dart';
+import '../l10n/l10n.dart';
 import '../providers/game.dart';
 
 /// Shares the current game or shows the code of an already shared one.
@@ -15,7 +16,7 @@ class ShareGameDialog extends StatefulWidget {
 
 class _ShareGameDialogState extends State<ShareGameDialog> {
   bool _loading = false;
-  String? _error;
+  SessionProblem? _error;
 
   Future<void> _share() async {
     setState(() {
@@ -25,32 +26,31 @@ class _ShareGameDialogState extends State<ShareGameDialog> {
     try {
       await context.read<Game>().share();
     } on SessionException catch (error) {
-      _error = error.message;
+      _error = error.problem;
     }
     if (mounted) setState(() => _loading = false);
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final game = context.watch<Game>();
     final code = game.sessionCode;
     final theme = Theme.of(context);
     if (code == null) {
       return AlertDialog(
-        title: const Text('Gra na wielu telefonach'),
+        title: Text(l10n.shareTitle),
         scrollable: true,
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Udostępnij rozgrywkę, a inni dołączą do niej kodem i będą mogli wpisywać słowa ze swoich telefonów. Nie każdy musi dołączać: punkty dowolnego gracza można wpisać z każdego telefonu.',
-            ),
+            Text(l10n.shareInfo),
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.only(top: 12),
                 child: Text(
-                  _error!,
+                  l10n.sessionProblem(_error!),
                   style: TextStyle(color: theme.colorScheme.error),
                 ),
               ),
@@ -59,17 +59,17 @@ class _ShareGameDialogState extends State<ShareGameDialog> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Anuluj'),
+            child: Text(l10n.cancel),
           ),
           TextButton(
             onPressed: _loading ? null : _share,
-            child: Text(_loading ? 'Łączenie...' : 'Udostępnij'),
+            child: Text(_loading ? l10n.connecting : l10n.share),
           ),
         ],
       );
     }
     return AlertDialog(
-      title: const Text('Kod rozgrywki'),
+      title: Text(l10n.gameCode),
       scrollable: true,
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -90,19 +90,16 @@ class _ShareGameDialogState extends State<ShareGameDialog> {
               ),
               IconButton(
                 icon: const Icon(Icons.copy),
-                tooltip: 'Kopiuj kod',
+                tooltip: l10n.copyCode,
                 onPressed: () => Clipboard.setData(ClipboardData(text: code)),
               ),
             ],
           ),
           const SizedBox(height: 12),
-          const Text(
-            'Na drugim telefonie wybierz „Dołącz do gry” i wpisz ten kod.',
-            textAlign: TextAlign.center,
-          ),
+          Text(l10n.joinHint(l10n.joinGame), textAlign: TextAlign.center),
           const SizedBox(height: 12),
           Text(
-            game.isConnected ? 'Połączono' : 'Łączenie z serwerem...',
+            game.isConnected ? l10n.connected : l10n.connecting,
             style: theme.textTheme.bodySmall,
           ),
         ],
@@ -113,7 +110,7 @@ class _ShareGameDialogState extends State<ShareGameDialog> {
             game.unshare();
             Navigator.of(context).pop();
           },
-          child: const Text('Odłącz ten telefon'),
+          child: Text(l10n.detachPhone),
         ),
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
@@ -137,7 +134,7 @@ class _JoinGameDialogState extends State<JoinGameDialog> {
 
   final _controller = TextEditingController();
   bool _loading = false;
-  String? _error;
+  SessionProblem? _error;
 
   @override
   void dispose() {
@@ -158,18 +155,19 @@ class _JoinGameDialogState extends State<JoinGameDialog> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = error.message;
+        _error = error.problem;
       });
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final canJoin = !_loading && _controller.text.length == _codeLength;
     return PopScope(
       canPop: !_loading,
       child: AlertDialog(
-        title: const Text('Dołącz do gry'),
+        title: Text(l10n.joinGame),
         content: TextField(
           controller: _controller,
           autofocus: true,
@@ -183,8 +181,8 @@ class _JoinGameDialogState extends State<JoinGameDialog> {
           ],
           style: const TextStyle(fontSize: 28, letterSpacing: 6),
           decoration: InputDecoration(
-            labelText: 'Kod rozgrywki',
-            errorText: _error,
+            labelText: l10n.gameCode,
+            errorText: _error == null ? null : l10n.sessionProblem(_error!),
             errorMaxLines: 3,
             counterText: '',
           ),
@@ -196,11 +194,11 @@ class _JoinGameDialogState extends State<JoinGameDialog> {
         actions: [
           TextButton(
             onPressed: _loading ? null : () => Navigator.of(context).pop(),
-            child: const Text('Anuluj'),
+            child: Text(l10n.cancel),
           ),
           TextButton(
             onPressed: canJoin ? _join : null,
-            child: Text(_loading ? 'Łączenie...' : 'Dołącz'),
+            child: Text(_loading ? l10n.connecting : l10n.join),
           ),
         ],
       ),

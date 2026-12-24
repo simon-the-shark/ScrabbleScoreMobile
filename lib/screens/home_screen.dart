@@ -1,12 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../widgets/name_widget.dart';
 import '../widgets/resume_button.dart';
 import '../widgets/session_dialog.dart';
 import '../widgets/status_bar.dart';
-import 'dictionary_screen.dart';
 import 'game_menu_screen.dart';
 import 'history_screen.dart';
+import 'settings_screen.dart';
 import 'users_screen.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -25,6 +26,7 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     void open(String routeName) => Navigator.of(context).pushNamed(routeName);
     Widget button(String label, VoidCallback onPressed, {Color? color}) =>
         FilledButton(
@@ -57,23 +59,23 @@ class HomeScreen extends StatelessWidget {
                           spacing: 10,
                           children: [
                             button(
-                              'Nowa gra',
+                              l10n.newGame,
                               () => open(UsersScreen.routeName),
                             ),
                             button(
-                              'Dołącz do gry',
+                              l10n.joinGame,
                               () => _join(context),
                               color: Colors.teal.shade800,
                             ),
                             const ResumeButton(padding: _padding),
                             button(
-                              'Historia',
+                              l10n.history,
                               () => open(HistoryScreen.routeName),
                               color: Colors.deepPurple,
                             ),
                             button(
-                              'Ustawienia',
-                              () => open(DictionaryScreen.routeName),
+                              l10n.settings,
+                              () => open(SettingsScreen.routeName),
                               color: Colors.blueAccent.shade700,
                             ),
                           ],

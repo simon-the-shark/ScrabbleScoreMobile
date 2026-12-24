@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../helpers/scrabble_helper.dart';
 import '../models/player.dart';
+import '../styles.dart';
 import 'player_card.dart';
 
 class UserWidget extends StatelessWidget {
@@ -18,8 +18,8 @@ class UserWidget extends StatelessWidget {
       title: Text(player.name),
       trailing: Text(
         '${player.points}',
-        style: ScrabbleHelper.textStyle.copyWith(
-          color: ScrabbleHelper.playerColors[player.number],
+        style: Styles.tileText.copyWith(
+          color: Styles.playerColors[player.number],
           fontSize: 30,
         ),
       ),

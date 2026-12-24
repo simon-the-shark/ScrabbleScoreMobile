@@ -2,8 +2,10 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../helpers/scrabble_helper.dart';
+import '../l10n/l10n.dart';
+import '../models/language.dart';
 import '../models/player.dart';
+import '../styles.dart';
 import 'cursor.dart';
 import 'scrabble_tile.dart';
 
@@ -11,6 +13,7 @@ class UserFinalInput extends StatelessWidget {
   const UserFinalInput(
     this.player, {
     super.key,
+    required this.language,
     required this.tiles,
     required this.hasFocus,
     required this.onTap,
@@ -19,17 +22,18 @@ class UserFinalInput extends StatelessWidget {
   static const maxTiles = 7;
 
   final Player player;
+  final Language language;
   final List<String> tiles;
   final bool hasFocus;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final color = ScrabbleHelper.playerColors[player.number]!;
+    final color = Styles.playerColors[player.number]!;
     final borderColor = hasFocus ? color : Colors.white;
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 5),
-      color: ScrabbleHelper.dirtyWhite,
+      color: Styles.dirtyWhite,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: InkWell(
@@ -43,7 +47,7 @@ class UserFinalInput extends StatelessWidget {
                 player.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: ScrabbleHelper.textStyle.copyWith(color: color),
+                style: Styles.tileText.copyWith(color: color),
               ),
               const SizedBox(height: 8),
               LayoutBuilder(
@@ -63,11 +67,11 @@ class UserFinalInput extends StatelessWidget {
                       alignment: Alignment.centerLeft,
                       children: [
                         if (tiles.isEmpty)
-                          const Padding(
-                            padding: EdgeInsets.only(left: 8),
+                          Padding(
+                            padding: const EdgeInsets.only(left: 8),
                             child: Text(
-                              'Wprowadź niewykorzystane płytki',
-                              style: TextStyle(
+                              context.l10n.enterUnusedTiles,
+                              style: const TextStyle(
                                 fontStyle: FontStyle.italic,
                                 color: Colors.black54,
                               ),
@@ -78,7 +82,7 @@ class UserFinalInput extends StatelessWidget {
                             for (final tile in tiles)
                               ScrabbleTile(
                                 letter: tile,
-                                points: ScrabbleHelper.letters[tile]!,
+                                points: language.pointsOf(tile),
                                 sideSize: tileSize,
                                 fontSize: 15,
                                 smallFontSize: 11,

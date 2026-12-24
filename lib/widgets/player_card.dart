@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../helpers/scrabble_helper.dart';
+import '../styles.dart';
 
 /// Cream card with a colored circle, used wherever players are listed.
 class PlayerCard extends StatelessWidget {
@@ -23,10 +23,10 @@ class PlayerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = ScrabbleHelper.playerColors[number]!;
+    final color = Styles.playerColors[number]!;
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 30, vertical: 10),
-      color: ScrabbleHelper.dirtyWhite,
+      color: Styles.dirtyWhite,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: ListTile(
@@ -43,10 +43,7 @@ class PlayerCard extends StatelessWidget {
           ),
           child:
               leading ??
-              Text(
-                '$number',
-                style: ScrabbleHelper.textStyle.copyWith(color: color),
-              ),
+              Text('$number', style: Styles.tileText.copyWith(color: color)),
         ),
         title: title,
         trailing: trailing,

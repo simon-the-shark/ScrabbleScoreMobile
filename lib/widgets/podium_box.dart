@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../helpers/scrabble_helper.dart';
+import '../styles.dart';
 import 'my_custom_icons_icons.dart';
 
 class PodiumBox extends StatelessWidget {
@@ -21,7 +21,7 @@ class PodiumBox extends StatelessWidget {
       height: _heightFactors[place]! * height,
       width: double.infinity,
       child: Card(
-        color: ScrabbleHelper.dirtyWhite,
+        color: Styles.dirtyWhite,
         child: Padding(
           padding: const EdgeInsets.all(10),
           child: FittedBox(

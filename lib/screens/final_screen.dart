@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../helpers/scrabble_helper.dart';
+import '../l10n/l10n.dart';
 import '../providers/game.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/fill_scroll_view.dart';
@@ -28,7 +28,7 @@ class _FinalScreenState extends State<FinalScreen> {
   void _add(String tile) {
     final tiles = _tiles[_focused]!;
     if (tiles.length >= UserFinalInput.maxTiles ||
-        !ScrabbleHelper.letters.containsKey(tile)) {
+        !(tile == ' ' || context.read<Game>().language.hasTile(tile))) {
       return;
     }
     setState(() => tiles.add(tile));
@@ -52,13 +52,15 @@ class _FinalScreenState extends State<FinalScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final game = context.watch<Game>();
     return PopScope(
       canPop: _focused == null,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) setState(() => _focused = null);
       },
       child: Scaffold(
-        appBar: AppBar(title: const Text('Niewykorzystane płytki')),
+        appBar: AppBar(title: Text(l10n.unusedTiles)),
         body: Column(
           children: [
             Expanded(
@@ -69,9 +71,10 @@ class _FinalScreenState extends State<FinalScreen> {
                   children: [
                     Column(
                       children: [
-                        for (final player in context.watch<Game>().players)
+                        for (final player in game.players)
                           UserFinalInput(
                             player,
+                            language: game.language,
                             tiles: _tiles[player.number]!,
                             hasFocus: _focused == player.number,
                             onTap: () =>
@@ -83,7 +86,7 @@ class _FinalScreenState extends State<FinalScreen> {
                       padding: const EdgeInsets.all(20),
                       child: FilledButton(
                         onPressed: _saving ? null : _finish,
-                        child: const Text('Zobacz wyniki'),
+                        child: Text(l10n.showResults),
                       ),
                     ),
                   ],
@@ -92,6 +95,7 @@ class _FinalScreenState extends State<FinalScreen> {
             ),
             if (_focused != null)
               ScrabbleKeyboard(
+                game.language,
                 onLetter: _add,
                 onBlank: () => _add(' '),
                 onBackspace: () => setState(() {

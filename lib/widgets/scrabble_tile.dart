@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../helpers/scrabble_helper.dart';
+import '../models/word_tile.dart';
+import '../styles.dart';
 
 class ScrabbleTile extends StatelessWidget {
   const ScrabbleTile({
@@ -24,13 +25,13 @@ class ScrabbleTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = ScrabbleHelper.textStyle;
+    final style = Styles.tileText;
     return GestureDetector(
       onTap: onTap,
       child: SizedBox.square(
         dimension: sideSize,
         child: Card(
-          color: multiplier.color,
+          color: Styles.multiplierColor(multiplier),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
           // The tile has a fixed size, so has the text.
           child: MediaQuery.withNoTextScaling(

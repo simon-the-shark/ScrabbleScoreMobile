@@ -14,6 +14,16 @@
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>ca</string>
+		<string>de</string>
+		<string>en</string>
+		<string>nb</string>
+		<string>nl</string>
+		<string>pl</string>
+		<string>sv</string>
+	</array>
 	<key>CFBundleName</key>
 	<string>ScrabbleScore Mobile</string>
 	<key>CFBundlePackageType</key>
@@ -29,9 +39,9 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Mikrofon służy do wprowadzania słów głosem.</string>
+	<string>The microphone is used to enter words by voice.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Rozpoznawanie mowy służy do wprowadzania słów głosem.</string>
+	<string>Speech recognition is used to enter words by voice.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

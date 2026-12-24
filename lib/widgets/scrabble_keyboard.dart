@@ -1,11 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../helpers/scrabble_helper.dart';
+import '../l10n/l10n.dart';
+import '../models/language.dart';
+import '../styles.dart';
 import 'keyboard_button.dart';
 
-/// On-screen keyboard with Polish letters under a long press.
+/// On-screen keyboard with letters of the [language], some of them under a long
+/// press.
 class ScrabbleKeyboard extends StatelessWidget {
-  const ScrabbleKeyboard({
+  const ScrabbleKeyboard(
+    this.language, {
     super.key,
     required this.onLetter,
     required this.onBackspace,
@@ -14,6 +18,7 @@ class ScrabbleKeyboard extends StatelessWidget {
     this.blankActive = false,
   });
 
+  final Language language;
   final void Function(String) onLetter;
   final VoidCallback onBackspace;
   final VoidCallback onBlank;
@@ -21,21 +26,9 @@ class ScrabbleKeyboard extends StatelessWidget {
   final bool blankActive;
 
   static const _height = 200.0;
-  static const _rows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
-  static const _specialLetters = {
-    'E': 'Ę',
-    'O': 'Ó',
-    'A': 'Ą',
-    'S': 'Ś',
-    'L': 'Ł',
-    'Z': 'Ż',
-    'X': 'Ź',
-    'N': 'Ń',
-    'C': 'Ć',
-  };
 
   Widget _letter(String letter) {
-    final special = _specialLetters[letter];
+    final special = language.longPress[letter];
     return Expanded(
       flex: 2,
       child: KeyboardButton(
@@ -53,18 +46,64 @@ class ScrabbleKeyboard extends StatelessWidget {
                   style: TextStyle(color: Colors.green.shade700, fontSize: 12),
                 ),
               ),
-            Center(child: Text(letter, style: ScrabbleHelper.textStyle)),
+            Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(letter, style: Styles.tileText),
+              ),
+            ),
           ],
         ),
       ),
     );
   }
 
+  Widget _action(
+    Widget icon,
+    VoidCallback onPressed, {
+    int flex = 3,
+    bool active = false,
+  }) => Expanded(
+    flex: flex,
+    child: KeyboardButton(active: active, onPressed: onPressed, child: icon),
+  );
+
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final [first, second, third] = [
-      for (final row in _rows) row.split('').map(_letter),
+      for (final row in language.keyboardRows) row.map(_letter),
     ];
+    final backspace = _action(
+      Icon(Icons.backspace, semanticLabel: l10n.delete),
+      onBackspace,
+      // As wide as a letter next to them.
+      flex: second.length < 10 ? 2 : 3,
+    );
+    final blank = _action(
+      RotationTransition(
+        turns: const AlwaysStoppedAnimation(-15 / 360),
+        child: Icon(Icons.check_box_outline_blank, semanticLabel: l10n.blank),
+      ),
+      onBlank,
+      active: blankActive,
+    );
+    final enter = _action(
+      Icon(Icons.subdirectory_arrow_left, semanticLabel: l10n.done),
+      onEnter,
+    );
+    final rows = second.length < 10
+        ? [
+            [...first],
+            [...second, backspace],
+            [blank, ...third, enter],
+          ]
+        // No room for more in the second one.
+        : [
+            [...first],
+            [...second],
+            [blank, ...third, backspace, enter],
+          ];
     return Material(
       color: Colors.grey.shade200,
       child: SafeArea(
@@ -74,49 +113,7 @@ class ScrabbleKeyboard extends StatelessWidget {
             height: _height,
             child: Column(
               children: [
-                for (final row in [
-                  [...first],
-                  [
-                    ...second,
-                    Expanded(
-                      flex: 2,
-                      child: KeyboardButton(
-                        onPressed: onBackspace,
-                        child: const Icon(
-                          Icons.backspace,
-                          semanticLabel: 'Usuń',
-                        ),
-                      ),
-                    ),
-                  ],
-                  [
-                    Expanded(
-                      flex: 3,
-                      child: KeyboardButton(
-                        active: blankActive,
-                        onPressed: onBlank,
-                        child: const RotationTransition(
-                          turns: AlwaysStoppedAnimation(-15 / 360),
-                          child: Icon(
-                            Icons.check_box_outline_blank,
-                            semanticLabel: 'Blank',
-                          ),
-                        ),
-                      ),
-                    ),
-                    ...third,
-                    Expanded(
-                      flex: 3,
-                      child: KeyboardButton(
-                        onPressed: onEnter,
-                        child: const Icon(
-                          Icons.subdirectory_arrow_left,
-                          semanticLabel: 'Gotowe',
-                        ),
-                      ),
-                    ),
-                  ],
-                ])
+                for (final row in rows)
                   Expanded(
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.stretch,

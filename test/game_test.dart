@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart';
 import 'package:scrabble_score/helpers/db_helper.dart';
 import 'package:scrabble_score/helpers/session_api.dart';
+import 'package:scrabble_score/models/language.dart';
 import 'package:scrabble_score/models/move.dart';
 import 'package:scrabble_score/providers/game.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -44,21 +45,22 @@ void main() {
 
     final game = Game()..loadGame((await DatabaseHelper.fetchAll()).first);
     expect(scores(game), [('Ola', 9), ('Ala', 7)]);
+    expect(game.language, Language.pl);
   });
 
   test('local game', () async {
-    final game = Game()..startNewGame(['Ala', '', 'Ola']);
+    final game = Game()..startNewGame(Language.pl, ['Ala', 'Ela', 'Ola']);
     await game.addMove(Move(player: 1, points: 10));
     await game.addMove(Move(player: 2, points: 30));
     await game.undoMove(game.lastMove!);
     await game.addMove(Move(player: 3, points: 12));
-    expect(scores(game), [('Ola', 12), ('Ala', 10), ('< Gracz 2 >', 0)]);
+    expect(scores(game), [('Ola', 12), ('Ala', 10), ('Ela', 0)]);
 
     await game.finish({
       2: ['A', 'B'],
     });
     expect(game.finished, isTrue);
-    expect(scores(game), [('Ola', 16), ('Ala', 14), ('< Gracz 2 >', -4)]);
+    expect(scores(game), [('Ola', 16), ('Ala', 14), ('Ela', -4)]);
 
     await waitFor(() => game.dbId != null);
     final saved = (await DatabaseHelper.fetchAll()).first;
@@ -74,11 +76,15 @@ void main() {
 
       setUpAll(() async {
         final data = await Directory(join(dir.path, 'data')).create();
-        final dictionary = await openDatabase(
-          join(data.path, 'sjp-20200717.db'),
-        );
-        await dictionary.execute('CREATE TABLE words (word TEXT PRIMARY KEY)');
-        await dictionary.close();
+        for (final language in Language.values) {
+          final dictionary = await openDatabase(
+            join(data.path, '${language.dictionary.file}.db'),
+          );
+          await dictionary.execute(
+            'CREATE TABLE words (word TEXT PRIMARY KEY)',
+          );
+          await dictionary.close();
+        }
         final socket = await ServerSocket.bind('localhost', 0);
         final port = socket.port;
         await socket.close();
@@ -98,7 +104,7 @@ void main() {
       tearDownAll(() => backend.kill());
 
       test('is kept in sync on every phone', () async {
-        final host = Game(api: api)..startNewGame(['Ala', 'Ola']);
+        final host = Game(api: api)..startNewGame(Language.pl, ['Ala', 'Ola']);
         addTearDown(host.dispose);
         await host.addMove(Move(player: 1, points: 10, word: 'kot'));
         await host.share();
@@ -133,7 +139,7 @@ void main() {
       });
 
       test('catches up after a break', () async {
-        final host = Game(api: api)..startNewGame(['Ala', 'Ola']);
+        final host = Game(api: api)..startNewGame(Language.pl, ['Ala', 'Ola']);
         final guest = Game(api: api);
         addTearDown(host.dispose);
         addTearDown(guest.dispose);
@@ -157,7 +163,7 @@ void main() {
       });
 
       test('unshared phone keeps playing on its own', () async {
-        final host = Game(api: api)..startNewGame(['Ala', 'Ola']);
+        final host = Game(api: api)..startNewGame(Language.pl, ['Ala', 'Ola']);
         final guest = Game(api: api);
         addTearDown(host.dispose);
         addTearDown(guest.dispose);
@@ -169,11 +175,35 @@ void main() {
         expect(scores(host).first, ('Ala', 0));
       });
 
+      test('is joined in its own language', () async {
+        final host = Game(api: api)..startNewGame(Language.de, ['Ala', 'Ola']);
+        final guest = Game(api: api);
+        addTearDown(host.dispose);
+        addTearDown(guest.dispose);
+        await host.share();
+        await guest.join(host.sessionCode!);
+        expect(guest.language, Language.de);
+        await waitFor(() => guest.dbId != null);
+        final saved = (await DatabaseHelper.fetchAll()).firstWhere(
+          (game) => game.id == guest.dbId,
+        );
+        expect(saved.language, Language.de);
+
+        await guest.finish({
+          1: ['Ä'],
+        });
+        expect(scores(guest), [('Ola', 6), ('Ala', -6)]);
+      });
+
       test('unknown code', () {
         expect(
           Game(api: api).join('ZZZZZZ'),
           throwsA(
-            isA<SessionException>().having((e) => e.isGone, 'gone', true),
+            isA<SessionException>().having(
+              (e) => e.problem,
+              'problem',
+              SessionProblem.unknownCode,
+            ),
           ),
         );
       });

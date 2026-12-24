@@ -13,7 +13,7 @@ class DatabaseHelper {
 
   static Future<Database> db() async => openDatabase(
     join(await getDatabasesPath(), databaseName),
-    version: 3,
+    version: 4,
     onCreate: (db, version) => db.execute('''
       CREATE TABLE games (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -22,10 +22,16 @@ class DatabaseHelper {
         player1Name VARCHAR(256), player2Name VARCHAR(256),
         player3Name VARCHAR(256), player4Name VARCHAR(256),
         finished INTEGER NOT NULL, date INTEGER,
-        sessionCode TEXT)'''),
+        sessionCode TEXT,
+        language TEXT NOT NULL DEFAULT 'pl')'''),
     onUpgrade: (db, oldVersion, newVersion) async {
       if (oldVersion < 3) {
         await db.execute('ALTER TABLE games ADD COLUMN sessionCode TEXT');
+      }
+      if (oldVersion < 4) {
+        await db.execute(
+          "ALTER TABLE games ADD COLUMN language TEXT NOT NULL DEFAULT 'pl'",
+        );
       }
     },
   );

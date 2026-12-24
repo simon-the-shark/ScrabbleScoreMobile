@@ -2,32 +2,50 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../l10n/l10n.dart';
+import '../models/language.dart';
 import '../providers/scrabble_dictionary.dart';
 import 'progress_chip.dart';
 
 class DictionaryCheckWidget extends StatelessWidget {
-  const DictionaryCheckWidget(this.word, {super.key});
+  const DictionaryCheckWidget(this.language, this.word, {super.key});
 
+  final Language language;
   final String word;
+
+  /// Wiktionary finds words also when their accents are missing.
+  Uri get _definitionUrl => switch (language) {
+    Language.pl => Uri.https('sjp.pl', '/$word'),
+    _ => Uri.https(
+      '${language == Language.nb ? 'no' : language.code}.wiktionary.org',
+      '/w/index.php',
+      {'search': word},
+    ),
+  };
 
   @override
   Widget build(BuildContext context) {
     final dictionary = context.watch<ScrabbleDictionary>();
-    if (!dictionary.isReady) return const _LoadingChip('Ładowanie słownika');
+    if (!dictionary.isReady) {
+      return _LoadingChip(context.l10n.dictionaryLoading);
+    }
     return GestureDetector(
-      onTap: () => launchUrl(
-        Uri.https('sjp.pl', '/$word'),
-        mode: LaunchMode.externalApplication,
+      onTap: () =>
+          launchUrl(_definitionUrl, mode: LaunchMode.externalApplication),
+      child: _Check(
+        language,
+        word,
+        key: ValueKey((language, word, dictionary.sourceOf(language))),
       ),
-      child: _Check(word, key: ValueKey((word, dictionary.source))),
     );
   }
 }
 
 /// Asks the dictionary once per key.
 class _Check extends StatefulWidget {
-  const _Check(this.word, {super.key});
+  const _Check(this.language, this.word, {super.key});
 
+  final Language language;
   final String word;
 
   @override
@@ -36,21 +54,23 @@ class _Check extends StatefulWidget {
 
 class _CheckState extends State<_Check> {
   late final _approved = context.read<ScrabbleDictionary>().isApproved(
+    widget.language,
     widget.word,
   );
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return FutureBuilder(
       future: _approved,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
-          return const _ResultChip('Błąd słownika', Icons.warning, _red);
+          return _ResultChip(l10n.dictionaryError, Icons.warning, _red);
         }
         return switch (snapshot.data) {
-          null => const _LoadingChip('Sprawdzanie w słowniku'),
-          true => const _ResultChip('Słowo dozwolone', Icons.check, _green),
-          false => const _ResultChip('Słowo niedozwolone', Icons.close, _red),
+          null => _LoadingChip(l10n.dictionaryChecking),
+          true => _ResultChip(l10n.wordFound, Icons.check, _green),
+          false => _ResultChip(l10n.wordMissing, Icons.close, _red),
         };
       },
     );

@@ -1,8 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:scrabble_score/l10n/l10n.dart';
 import 'package:scrabble_score/main.dart';
+import 'package:scrabble_score/models/language.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers.dart';
@@ -10,11 +11,6 @@ import 'helpers.dart';
 void main() {
   setUpAll(() async {
     await useTemporaryDatabase();
-    await initializeDateFormatting('pl_PL');
-    SharedPreferences.setMockInitialValues({
-      'dictionarySource': 'none',
-      'rememberedSource': true,
-    });
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       ..setMockMethodCallHandler(
         const MethodChannel('plugins.flutter.io/path_provider'),
@@ -26,28 +22,42 @@ void main() {
       );
   });
 
-  testWidgets('a whole local game', (tester) async {
-    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+  // The database does real I/O.
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  Future<void> start(
+    WidgetTester tester,
+    Size size,
+    Map<String, Object> preferences,
+  ) async {
+    tester.view.physicalSize = size * 3;
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues(preferences);
+    await tester.pumpWidget(MyApp(await SharedPreferences.getInstance()));
+    await settle(tester);
+  }
 
-    // The database does real I/O.
-    Future<void> settle() async {
-      for (var i = 0; i < 10; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-    }
-
+  testWidgets('a whole local game', (tester) async {
     Future<void> tap(Finder finder) async {
       await tester.tap(finder);
-      await settle();
+      await settle(tester);
     }
 
-    await tester.pumpWidget(const MyApp());
-    await settle();
+    // Preferences of the version which knew only Polish.
+    await start(tester, const Size(390, 844), {
+      'appLanguage': 'pl',
+      'gameLanguage': 'pl',
+      'dictionarySource': 'none',
+      'rememberedSource': true,
+    });
     await tap(find.text('Nowa gra'));
     await tester.enterText(find.byType(TextField).first, 'Ala');
     await tap(find.text('Rozpocznij rozgrywkę'));
@@ -57,7 +67,7 @@ void main() {
       await tap(find.widgetWithText(FilledButton, key));
     }
     await tester.longPress(find.widgetWithText(FilledButton, 'A'));
-    await settle();
+    await settle(tester);
     expect(find.text('Punkty: 10'), findsOneWidget);
     await tap(find.byIcon(Icons.backspace));
     expect(find.text('Punkty: 5'), findsOneWidget);
@@ -108,5 +118,83 @@ void main() {
     await tap(find.textContaining('Ola 0'));
     expect(find.text('Zakończ rozgrywkę'), findsOneWidget);
     expect(find.text('Ola'), findsOneWidget);
+  });
+
+  // Small enough for texts and keyboards to overflow if anything does.
+  for (final language in Language.values) {
+    testWidgets('a game in ${language.nativeName}', (tester) async {
+      Future<void> tap(Finder finder) async {
+        await tester.ensureVisible(finder);
+        await tester.tap(finder);
+        await settle(tester);
+      }
+
+      // The onboarding, with an unsupported language of the phone.
+      tester.platformDispatcher.localesTestValue = const [Locale('fr')];
+      addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+      await start(tester, const Size(320, 568), {});
+      final english = lookupAppLocalizations(const Locale('en'));
+      expect(find.text(english.newGame), findsNothing);
+      await tap(find.text(language.nativeName));
+      await tap(find.text(english.next));
+
+      await tap(find.text(english.settings));
+      expect(find.text(language.nativeName), findsOneWidget);
+      await tap(find.text(english.systemLanguage));
+      await tap(find.text(language.nativeName).last);
+
+      final l10n = lookupAppLocalizations(language.locale);
+      expect(find.text(l10n.dictionaryOnline), findsOneWidget);
+      await tap(find.text(l10n.done));
+
+      await tap(find.text(l10n.newGame));
+      expect(find.text(language.nativeName), findsNothing);
+      await tap(find.text(l10n.next));
+      await tap(find.text(l10n.dictionaryOff));
+      await tap(find.text(l10n.startGame));
+
+      await tap(find.text(l10n.defaultPlayerName(1)));
+      final keys = [for (final row in language.keyboardRows) ...row]
+          .where(language.hasLetter);
+      for (final key in keys) {
+        await tester.tap(find.widgetWithText(FilledButton, key).last);
+        await tester.pump();
+      }
+      final score = keys.fold(0, (sum, key) => sum + language.pointsOf(key));
+      expect(find.text(l10n.points('$score')), findsOneWidget);
+      await tap(find.byIcon(Icons.subdirectory_arrow_left));
+      await tap(find.text(l10n.addWord));
+      expect(find.text('$score'), findsOneWidget);
+
+      await tap(find.text(l10n.finishGame));
+      await tap(find.text(l10n.showResults));
+      expect(find.text(l10n.results), findsOneWidget);
+      await tap(find.byType(CloseButton));
+      await tap(find.text(l10n.history));
+      expect(find.byType(ListTile), findsWidgets);
+    });
+  }
+
+  testWidgets('game language is changed in the settings', (tester) async {
+    await start(tester, const Size(390, 844), {
+      'appLanguage': 'en',
+      'gameLanguage': 'en',
+      'dictionarySource.de': 'none',
+      'rememberedSource.de': true,
+    });
+    Future<void> tap(Finder finder) async {
+      await tester.tap(finder);
+      await settle(tester);
+    }
+
+    await tap(find.text('Settings'));
+    await tap(find.text('English').last);
+    await tap(find.text('Deutsch').last);
+    await tap(find.text('Done'));
+    await tap(find.text('New game'));
+    await tap(find.text('Start the game'));
+    await tap(find.text('< Player 1 >'));
+    await tap(find.widgetWithText(FilledButton, 'Ä'));
+    expect(find.text('Points: 6'), findsOneWidget);
   });
 }
