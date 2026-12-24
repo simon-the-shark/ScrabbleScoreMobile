@@ -104,8 +104,8 @@ void main() {
 
     await leaveNewGame('Ela');
     await tap(find.text('Wznów grę (2)'));
-    expect(find.textContaining('Ela 0'), findsOneWidget);
-    await tap(find.textContaining('Ola 0'));
+    expect(find.textContaining('Ela 0'), findsOneWidget);
+    await tap(find.textContaining('Ola 0'));
     expect(find.text('Zakończ rozgrywkę'), findsOneWidget);
     expect(find.text('Ola'), findsOneWidget);
   });

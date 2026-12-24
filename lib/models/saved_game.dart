@@ -21,9 +21,9 @@ class SavedGame {
 
   List<Player> get ranking => Player.ranking(names, points);
 
-  /// E.g. "Ola 24 · Ala 10".
+  /// E.g. "Ola 24 · Ala 10", breaking lines only between players.
   String get summary =>
-      ranking.map((player) => '${player.name} ${player.points}').join(' · ');
+      ranking.map((player) => '${player.name} ${player.points}').join(' · ');
 
   static Map<String, Object?> toRow({
     required List<String> names,
