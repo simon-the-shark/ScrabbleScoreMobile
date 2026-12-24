@@ -82,8 +82,11 @@ void main() {
         final socket = await ServerSocket.bind('localhost', 0);
         final port = socket.port;
         await socket.close();
+        // Version managers put a wrapper on PATH, and killing it would leave the
+        // actual server running.
+        final node = await Process.run('node', ['-p', 'process.execPath']);
         backend = await Process.start(
-          'node',
+          (node.stdout as String).trim(),
           ['src/server.ts'],
           workingDirectory: 'backend',
           environment: {'PORT': '$port', 'DATA_DIR': data.path},
