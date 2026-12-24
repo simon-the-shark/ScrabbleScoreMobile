@@ -1,0 +1,1 @@
+ordspill,poeng,teller,bokstaver,brettspill,poengtavle,ord,spillere,brikker,sjekke ord,kalkulator

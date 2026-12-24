@@ -1,0 +1,1 @@
+woordspel,score,letters,bordspel,scorebord,woorden,spelers,controleren,rekenen,scoreblad,teller

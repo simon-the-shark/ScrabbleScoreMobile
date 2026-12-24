@@ -66,6 +66,14 @@ razy (`cd_retry.yaml`). Błędy w trakcie builda i buildy odpalone ręcznie nie 
 
 ## 5. Opisy i zrzuty ekranu w sklepach
 
-Leżą w `ios/fastlane/{metadata,screenshots}` i `android/fastlane/metadata`. Po zmianie wyślij je poleceniem
+Leżą w `ios/fastlane/{metadata,screenshots}` i `android/fastlane/metadata`, osobno dla każdego z siedmiu języków. Po zmianie
+wyglądu apki wygeneruj wszystkie obrazy od nowa (potrzebny ImageMagick; zajmuje port lokalnego backendu):
+
+```bash
+fvm flutter test tool/store_images_test.dart
+```
+
+Napisy na obrazach są w tym samym pliku. Zmiany wyślij do sklepów poleceniem
 `bundle exec fastlane metadata` w `ios/` (zmienne `APP_STORE_CONNECT_API_KEY_*`) i w `android/` (plik
-`service-account-key.json`). Nic nie jest przy tym zgłaszane do recenzji. Polityka prywatności: `docs/privacy.md`.
+`service-account-key.json`). Nic nie jest przy tym zgłaszane do recenzji. Polityka prywatności: `docs/privacy.md` (polski) i
+`docs/privacy.en.md` (pozostałe języki).

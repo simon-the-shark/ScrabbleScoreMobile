@@ -1,0 +1,31 @@
+Ihr legt Wörter am Tisch? Dann weg mit Zettel und Stift. ScrabbleScore zählt die Punkte für euch.
+
+Wort eingeben, Prämien markieren, fertig. Die Punkte erscheinen sofort in der Übersicht.
+
+PUNKTE ZÄHLEN
+• Buchstabenwerte der deutschen Ausgabe, auch für Umlaute und Blankosteine
+• Prämien für Buchstaben und Wörter sowie 50 Extrapunkte, wenn alle Steine gelegt wurden
+• den letzten Zug zurücknehmen, wenn sich jemand vertippt
+• Abrechnung der übrigen Steine am Spielende
+
+SIEBEN SPRACHEN
+• Spiele auf Deutsch, Englisch, Niederländisch, Norwegisch, Schwedisch, Katalanisch und Polnisch
+• jede Sprache mit eigenen Buchstaben, Punkten, eigener Tastatur und eigenem Wörterbuch
+
+WÖRTERBUCH
+• prüft, ob ein Wort auf der Liste steht
+• funktioniert online oder nach dem Herunterladen offline
+• lässt sich abschalten
+
+GEMEINSAM SPIELEN
+• Spiel mit einem Code teilen, dann gibt jeder Wörter auf dem eigenen Handy ein
+• der Punktestand ist sofort auf allen Geräten sichtbar
+• nicht alle müssen beitreten: Eine Person kann für alle zählen
+
+PRAKTISCH
+• 2 bis 4 Spieler
+• Tastatur mit Umlauten und Spracheingabe
+• Spielverlauf und Fortsetzen unbeendeter Spiele
+• ohne Werbung und ohne Konto
+
+Die Wörterbücher sind keine offiziellen Turnierlisten. Dies ist eine inoffizielle Begleit-App ohne Verbindung zu den Herausgebern von Scrabble. Das Spiel selbst ist nicht enthalten: Ihr braucht ein Brett und Steine.

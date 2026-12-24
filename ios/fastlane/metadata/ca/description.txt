@@ -1,0 +1,31 @@
+Jugueu a formar paraules al voltant de la taula? Deseu el paper i el bolígraf. ScrabbleScore compta els punts per vosaltres.
+
+Escriu la paraula, marca les bonificacions i ja està. Els punts van directament al marcador.
+
+COMPTAR ELS PUNTS
+• els valors de les lletres de l'edició catalana, amb Ç, L·L, NY i QU, i també les fitxes en blanc
+• bonificacions de lletra i de paraula, i 50 punts extra per col·locar totes les fitxes
+• desfés l'última jugada si algú s'equivoca
+• recompte de les fitxes sobrants al final de la partida
+
+SET LLENGÜES
+• juga en català, anglès, alemany, neerlandès, noruec, suec o polonès
+• cada llengua té les seves lletres, puntuació, teclat i diccionari
+
+DICCIONARI
+• comprova si una paraula és a la llista
+• funciona en línia, o sense connexió un cop baixat
+• es pot desactivar
+
+JUGAR PLEGATS
+• comparteix la partida amb un codi i tothom podrà escriure paraules des del seu telèfon
+• els punts es veuen de seguida a tots els dispositius
+• no cal que s'hi uneixi tothom: una persona pot comptar per a tots
+
+COMODITAT
+• de 2 a 4 jugadors
+• teclat amb les lletres catalanes i entrada per veu
+• historial i possibilitat de reprendre partides inacabades
+• sense anuncis i sense compte
+
+Els diccionaris no són llistes oficials de tornejos. Aquesta és una aplicació d'ajuda no oficial, sense relació amb els editors de Scrabble. El joc no hi està inclòs: calen un tauler i fitxes.

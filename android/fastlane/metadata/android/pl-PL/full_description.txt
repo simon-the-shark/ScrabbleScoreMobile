@@ -3,13 +3,17 @@ Gracie w słowa przy stole? Odłóżcie kartkę i długopis. ScrabbleScore polic
 Wpisz ułożone słowo, zaznacz premie i gotowe. Wynik od razu trafia na tablicę.
 
 LICZENIE PUNKTÓW
-• wartości polskich liter, także płytek ze znakami i blanków
+• wartości liter z polskiej edycji, także płytek ze znakami i blanków
 • premie literowe i słowne oraz dodatkowe 50 punktów za wyłożenie wszystkich płytek
 • cofanie ostatniego ruchu, gdy ktoś się pomyli
 • rozliczenie niewykorzystanych płytek na koniec gry
 
+SIEDEM JĘZYKÓW
+• gra po polsku, angielsku, niemiecku, niderlandzku, norwesku, szwedzku i katalońsku
+• każdy język ma własne litery, punktację, klawiaturę i słownik
+
 SŁOWNIK
-• sprawdzanie, czy słowo jest dozwolone, na podstawie słownika do gier sjp.pl
+• sprawdzanie, czy słowo jest na liście; po polsku to słownik do gier sjp.pl
 • działa online albo offline, po pobraniu na urządzenie
 • można go wyłączyć
 
@@ -24,4 +28,4 @@ WYGODA
 • historia rozgrywek i wznawianie niedokończonych gier
 • bez reklam i bez zakładania konta
 
-To nieoficjalna aplikacja pomocnicza, niezwiązana z wydawcami gry Scrabble. Nie zawiera samej gry: potrzebna jest plansza i płytki.
+Słowniki nie są oficjalnymi listami turniejowymi. To nieoficjalna aplikacja pomocnicza, niezwiązana z wydawcami gry Scrabble. Nie zawiera samej gry: potrzebna jest plansza i płytki.

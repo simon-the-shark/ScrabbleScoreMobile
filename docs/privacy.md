@@ -1,6 +1,6 @@
 # Polityka prywatności ScrabbleScore
 
-Obowiązuje od 24 grudnia 2026 r.
+Obowiązuje od 24 grudnia 2026 r. [English version](privacy.en.md)
 
 ScrabbleScore nie wymaga konta, nie wyświetla reklam i nie zawiera narzędzi analitycznych ani śledzących. Nie sprzedajemy
 żadnych danych.
@@ -12,10 +12,10 @@ dane znikają po jej odinstalowaniu (mogą pozostać w kopii zapasowej urządzen
 
 ## Dane wysyłane na serwer aplikacji
 
-- **Słownik online:** sprawdzane słowa są wysyłane na serwer, aby odpowiedzieć, czy są dozwolone. Aplikacja nie zapisuje
+- **Słownik online:** sprawdzane słowa są wysyłane na serwer, aby odpowiedzieć, czy są w słowniku. Aplikacja nie zapisuje
   ich w bazie. Możesz użyć słownika offline albo wyłączyć słownik.
-- **Wspólna gra (opcjonalna):** gdy udostępnisz rozgrywkę, na serwer trafiają podane imiona lub pseudonimy graczy, punkty
-  i wpisane słowa. Widzi je i może zmieniać każdy, kto zna kod rozgrywki. Dane są usuwane po 30 dniach od ostatniej zmiany.
+- **Wspólna gra (opcjonalna):** gdy udostępnisz rozgrywkę, na serwer trafiają podane imiona lub pseudonimy graczy, punkty,
+  wpisane słowa i język gry. Widzi je i może zmieniać każdy, kto zna kod rozgrywki. Dane są usuwane po 30 dniach od ostatniej zmiany.
   Nie musisz podawać prawdziwych imion.
 
 Połączenia są szyfrowane (HTTPS). Jak przy każdym połączeniu z internetem, serwer otrzymuje adres IP urządzenia, który może
