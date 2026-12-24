@@ -1,11 +1,17 @@
 import { randomInt } from 'node:crypto'
+import { drizzle } from 'drizzle-orm/postgres-js'
+import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
+import { migrate } from 'drizzle-orm/postgres-js/migrator'
+import { eq, lt } from 'drizzle-orm'
+import { join } from 'node:path'
 import postgres from 'postgres'
 import { z } from 'zod'
+import { sessions } from './db/schema.ts'
 
 // No 0/O, 1/I/L - codes are read out loud and retyped.
 const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'
 const CODE_LENGTH = 6
-const MAX_AGE_DAYS = 30
+const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000
 
 /** Without the characters jsonb cannot store. */
 const text = z
@@ -45,12 +51,8 @@ export const createSchema = z
 export const finishSchema = z.object({ adjustments: z.array(points).min(2).max(4) })
 
 export type Move = z.infer<typeof moveSchema>
-export type Session = z.infer<typeof createSchema> & {
-  code: string
-  /** Grows with every change; clients drop states older than the one they have. */
-  version: number
-  finished: boolean
-}
+export type Player = z.infer<typeof createSchema>['players'][number]
+export type Session = Omit<typeof sessions.$inferSelect, 'updatedAt'>
 
 export class SessionError extends Error {
   readonly status: 400 | 404 | 409
@@ -60,29 +62,34 @@ export class SessionError extends Error {
   }
 }
 
+const columns = {
+  code: sessions.code,
+  version: sessions.version,
+  finished: sessions.finished,
+  players: sessions.players,
+  moves: sessions.moves,
+}
+
 /** Every change locks the session's row, so simultaneous moves queue up. */
 export class SessionStore {
-  readonly #sql: postgres.Sql
+  readonly #client: postgres.Sql
+  readonly #db: PostgresJsDatabase
   readonly #onChange: (session: Session) => void
 
-  private constructor(sql: postgres.Sql, onChange: (session: Session) => void) {
-    this.#sql = sql
+  private constructor(client: postgres.Sql, onChange: (session: Session) => void) {
+    this.#client = client
+    this.#db = drizzle(client, { casing: 'snake_case' })
     this.#onChange = onChange
   }
 
   static async open(databaseUrl: string, onChange: (session: Session) => void) {
-    const sql = postgres(databaseUrl, { onnotice: () => {} })
-    await sql`
-      CREATE TABLE IF NOT EXISTS sessions (
-        code text PRIMARY KEY,
-        data jsonb NOT NULL,
-        updated_at timestamptz NOT NULL DEFAULT now()
-      )`
-    return new SessionStore(sql, onChange)
+    const store = new SessionStore(postgres(databaseUrl, { onnotice: () => {} }), onChange)
+    await migrate(store.#db, { migrationsFolder: join(import.meta.dirname, '../drizzle') })
+    return store
   }
 
   close() {
-    return this.#sql.end({ timeout: 5 })
+    return this.#client.end({ timeout: 5 })
   }
 
   async create(input: z.infer<typeof createSchema>): Promise<Session> {
@@ -91,19 +98,19 @@ export class SessionStore {
         { length: CODE_LENGTH },
         () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)],
       ).join('')
-      const session: Session = { ...input, code, version: 1, finished: false }
-      const inserted = await this.#sql`
-        INSERT INTO sessions (code, data) VALUES (${code}, ${this.#sql.json(session)})
-        ON CONFLICT DO NOTHING RETURNING code`
-      if (inserted.length > 0) return session
+      const [session] = await this.#db
+        .insert(sessions)
+        .values({ ...input, code })
+        .onConflictDoNothing()
+        .returning(columns)
+      if (session) return session
     }
   }
 
   async get(code: string): Promise<Session> {
-    const [row] = await this.#sql<{ data: Session }[]>`
-      SELECT data FROM sessions WHERE code = ${code}`
-    if (!row) throw new SessionError(404, 'Session not found')
-    return row.data
+    const [session] = await this.#db.select(columns).from(sessions).where(eq(sessions.code, code))
+    if (!session) throw new SessionError(404, 'Session not found')
+    return session
   }
 
   addMove(code: string, move: Move): Promise<Session> {
@@ -144,24 +151,25 @@ export class SessionStore {
     })
   }
 
-  async prune(maxAgeDays = MAX_AGE_DAYS) {
-    await this.#sql`
-      DELETE FROM sessions WHERE updated_at < now() - make_interval(days => ${maxAgeDays})`
+  async prune() {
+    await this.#db
+      .delete(sessions)
+      .where(lt(sessions.updatedAt, new Date(Date.now() - MAX_AGE_MS)))
   }
 
   /** `mutate` returns whether it has changed anything. */
   async #change(code: string, mutate: (session: Session) => boolean): Promise<Session> {
-    const { session, changed } = await this.#sql.begin(async (sql) => {
-      const [row] = await sql<{ data: Session }[]>`
-        SELECT data FROM sessions WHERE code = ${code} FOR UPDATE`
-      if (!row) throw new SessionError(404, 'Session not found')
-      const session = row.data
+    const { session, changed } = await this.#db.transaction(async (tx) => {
+      const [session] = await tx
+        .select(columns)
+        .from(sessions)
+        .where(eq(sessions.code, code))
+        .for('update')
+      if (!session) throw new SessionError(404, 'Session not found')
       const changed = mutate(session)
       if (changed) {
         session.version++
-        await sql`
-          UPDATE sessions SET data = ${sql.json(session)}, updated_at = now()
-          WHERE code = ${code}`
+        await tx.update(sessions).set(session).where(eq(sessions.code, code))
       }
       return { session, changed }
     })

@@ -1,6 +1,6 @@
 # ScrabbleScore backend
 
-[Hono](https://hono.dev) on Node, with requests validated by Zod shared games kept in Postgres and the dictionary read from a SQLite file (the same one the app downloads for offline use). Replaces the old Flask [ScrabbleScoreBackend](https://github.com/simon-the-shark/ScrabbleScoreBackend), which still hosts the dictionary files fetched by `npm run dict` (a snapshot of https://sjp.pl/sl/growy/ from July 2020).
+[Hono](https://hono.dev) on Node, with requests validated by Zod, shared games kept in Postgres (through Drizzle) and the dictionary read from a SQLite file (the same one the app downloads for offline use). Replaces the old Flask [ScrabbleScoreBackend](https://github.com/simon-the-shark/ScrabbleScoreBackend), which still hosts the dictionary files fetched by `npm run dict` (a snapshot of https://sjp.pl/sl/growy/ from July 2020).
 
 ## API
 
@@ -26,6 +26,8 @@ npm ci && npm run dict && npm run dev   # http://localhost:8787, Node >= 22.18
 npm test
 ```
 
+The schema lives in `src/db/schema.ts`. After changing it run `npm run db:generate` and commit the new migration.
+
 ## Deployment
 
-Build the `Dockerfile` and set `DATABASE_URL`; the table is created on start. Run a single instance, as connected phones are tracked in memory. Optional environment: `PORT` (8787), `DATA_DIR` (dictionary).
+Build the `Dockerfile` and set `DATABASE_URL`; migrations run on start. Run a single instance, as connected phones are tracked in memory. Optional environment: `PORT` (8787), `DATA_DIR` (dictionary).
