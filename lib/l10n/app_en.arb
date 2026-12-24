@@ -112,6 +112,15 @@
   "historyTitle": "Game history",
   "historyEmpty": "Your games will show up here!",
   "historyError": "The history could not be loaded",
+  "deleteTitle": "{count, plural, one{Delete the game?} other{Delete {count} games?}}",
+  "@deleteTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteContent": "This cannot be undone.",
   "points": "Points: {points}",
   "@points": {
     "placeholders": {

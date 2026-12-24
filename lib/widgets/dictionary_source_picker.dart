@@ -43,8 +43,9 @@ class DictionarySourcePicker extends StatelessWidget {
               else
                 ListTile(
                   contentPadding: EdgeInsets.zero,
+                  // As wide as the radio buttons.
                   leading: const SizedBox(
-                    width: 48,
+                    width: 40,
                     child: Icon(Icons.cloud_download),
                   ),
                   horizontalTitleGap: 0,
@@ -64,7 +65,7 @@ class DictionarySourcePicker extends StatelessWidget {
         Wrap(
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            const SizedBox(width: 15),
+            const SizedBox(width: 9),
             Text(l10n.notSureWhich),
             TextButton(
               onPressed: () => showDialog<void>(

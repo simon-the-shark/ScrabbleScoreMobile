@@ -67,6 +67,8 @@
   "historyTitle": "Historia rozgrywek",
   "historyEmpty": "Twoje rozgrywki będą widoczne tutaj!",
   "historyError": "Błąd wczytywania historii",
+  "deleteTitle": "{count, plural, one{Usunąć rozgrywkę?} few{Usunąć {count} rozgrywki?} other{Usunąć {count} rozgrywek?}}",
+  "deleteContent": "Tej operacji nie można cofnąć.",
   "points": "Punkty: {points}",
   "bonusTitle": "Premia +50",
   "bonusContent": "Czy chcesz dodać premię 50 punktów za wyłożenie wszystkich płytek ze stojaczka podczas jednej tury?",

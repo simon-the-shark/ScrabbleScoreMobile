@@ -229,6 +229,21 @@ class AppLocalizationsPl extends AppLocalizations {
   String get historyError => 'Błąd wczytywania historii';
 
   @override
+  String deleteTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Usunąć $count rozgrywek?',
+      few: 'Usunąć $count rozgrywki?',
+      one: 'Usunąć rozgrywkę?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deleteContent => 'Tej operacji nie można cofnąć.';
+
+  @override
   String points(String points) {
     return 'Punkty: $points';
   }

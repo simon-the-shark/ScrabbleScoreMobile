@@ -67,6 +67,8 @@
   "historyTitle": "Gespeelde spellen",
   "historyEmpty": "Hier verschijnen je spellen!",
   "historyError": "De geschiedenis kon niet worden geladen",
+  "deleteTitle": "{count, plural, one{Spel verwijderen?} other{{count} spellen verwijderen?}}",
+  "deleteContent": "Dit kan niet ongedaan worden gemaakt.",
   "points": "Punten: {points}",
   "bonusTitle": "Bonus +50",
   "bonusContent": "Wil je 50 bonuspunten toevoegen voor het leggen van alle letters in één beurt?",

@@ -67,6 +67,8 @@
   "historyTitle": "Spielverlauf",
   "historyEmpty": "Hier erscheinen deine Spiele!",
   "historyError": "Der Verlauf konnte nicht geladen werden",
+  "deleteTitle": "{count, plural, one{Spiel löschen?} other{{count} Spiele löschen?}}",
+  "deleteContent": "Das kann nicht rückgängig gemacht werden.",
   "points": "Punkte: {points}",
   "bonusTitle": "Bonus +50",
   "bonusContent": "Möchtest du 50 Bonuspunkte dafür eintragen, dass alle Steine in einem Zug gelegt wurden?",

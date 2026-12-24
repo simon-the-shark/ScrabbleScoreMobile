@@ -214,15 +214,12 @@ class _CurrentGameState extends State<_CurrentGame> {
               child: IntrinsicWidth(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 5,
+                  spacing: 10,
                   children: [
-                    FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: Colors.yellow.shade300,
-                        foregroundColor: Colors.black87,
-                      ),
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.undo),
+                      label: Text(l10n.undoMove),
                       onPressed: lastMove == null ? null : _undo,
-                      child: Text(l10n.undoMove),
                     ),
                     FilledButton(
                       onPressed: () =>

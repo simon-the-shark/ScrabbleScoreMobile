@@ -228,6 +228,20 @@ class AppLocalizationsSv extends AppLocalizations {
   String get historyError => 'Historiken kunde inte läsas in';
 
   @override
+  String deleteTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ta bort $count spel?',
+      one: 'Ta bort spelet?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deleteContent => 'Det går inte att ångra.';
+
+  @override
   String points(String points) {
     return 'Poäng: $points';
   }

@@ -28,8 +28,6 @@ class NameWidget extends StatelessWidget {
               letter: letter,
               points: Language.pl.pointsOf(letter),
               sideSize: tileSize,
-              fontSize: tileSize * 0.34,
-              smallFontSize: tileSize * 0.25,
             ),
         ];
         return Column(

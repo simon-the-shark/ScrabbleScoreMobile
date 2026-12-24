@@ -507,6 +507,18 @@ abstract class AppLocalizations {
   /// **'The history could not be loaded'**
   String get historyError;
 
+  /// No description provided for @deleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Delete the game?} other{Delete {count} games?}}'**
+  String deleteTitle(int count);
+
+  /// No description provided for @deleteContent.
+  ///
+  /// In en, this message translates to:
+  /// **'This cannot be undone.'**
+  String get deleteContent;
+
   /// No description provided for @points.
   ///
   /// In en, this message translates to:

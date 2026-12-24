@@ -229,6 +229,20 @@ class AppLocalizationsNl extends AppLocalizations {
   String get historyError => 'De geschiedenis kon niet worden geladen';
 
   @override
+  String deleteTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count spellen verwijderen?',
+      one: 'Spel verwijderen?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deleteContent => 'Dit kan niet ongedaan worden gemaakt.';
+
+  @override
   String points(String points) {
     return 'Punten: $points';
   }

@@ -67,6 +67,8 @@
   "historyTitle": "Spillhistorikk",
   "historyEmpty": "Spillene dine vises her!",
   "historyError": "Historikken kunne ikke lastes inn",
+  "deleteTitle": "{count, plural, one{Slette spillet?} other{Slette {count} spill?}}",
+  "deleteContent": "Dette kan ikke angres.",
   "points": "Poeng: {points}",
   "bonusTitle": "Bonus +50",
   "bonusContent": "Vil du legge til 50 bonuspoeng for å ha lagt alle brikkene i én omgang?",

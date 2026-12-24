@@ -229,6 +229,20 @@ class AppLocalizationsCa extends AppLocalizations {
   String get historyError => 'No s\'ha pogut carregar l\'historial';
 
   @override
+  String deleteTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Vols suprimir $count partides?',
+      one: 'Vols suprimir la partida?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deleteContent => 'Aquesta acció no es pot desfer.';
+
+  @override
   String points(String points) {
     return 'Punts: $points';
   }

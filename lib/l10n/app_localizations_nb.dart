@@ -227,6 +227,20 @@ class AppLocalizationsNb extends AppLocalizations {
   String get historyError => 'Historikken kunne ikke lastes inn';
 
   @override
+  String deleteTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Slette $count spill?',
+      one: 'Slette spillet?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deleteContent => 'Dette kan ikke angres.';
+
+  @override
   String points(String points) {
     return 'Poeng: $points';
   }

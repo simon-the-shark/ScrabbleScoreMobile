@@ -35,6 +35,7 @@ class MyApp extends StatelessWidget {
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(13),
     );
+    const buttonPadding = EdgeInsets.symmetric(horizontal: 30, vertical: 13);
     return ThemeData(
       colorScheme: ColorScheme.fromSeed(
         seedColor: Colors.teal,
@@ -46,10 +47,19 @@ class MyApp extends StatelessWidget {
         foregroundColor: Colors.white,
       ),
       filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 13),
-          shape: shape,
-        ),
+        style: FilledButton.styleFrom(padding: buttonPadding, shape: shape),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(padding: buttonPadding, shape: shape)
+            .copyWith(
+              side: WidgetStateProperty.resolveWith(
+                (states) => BorderSide(
+                  color: states.contains(WidgetState.disabled)
+                      ? Colors.black12
+                      : Colors.teal,
+                ),
+              ),
+            ),
       ),
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
         backgroundColor: Colors.teal,
