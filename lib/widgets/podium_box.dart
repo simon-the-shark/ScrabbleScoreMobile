@@ -23,13 +23,19 @@ class PodiumBox extends StatelessWidget {
       child: Card(
         color: Styles.dirtyWhite,
         child: Padding(
-          padding: const EdgeInsets.all(10),
+          padding: EdgeInsets.all(place > 3 ? 5 : 10),
           child: FittedBox(
             child: switch (place) {
               1 => const Icon(MyCustomIcons.trophy, color: gold),
               2 => const Icon(MyCustomIcons.medal, color: _silver),
               3 => const Icon(MyCustomIcons.medal, color: _bronze),
-              _ => const SizedBox.shrink(),
+              _ => Text(
+                '$place',
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black45,
+                ),
+              ),
             },
           ),
         ),

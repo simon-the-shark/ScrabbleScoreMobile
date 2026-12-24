@@ -11,8 +11,6 @@ class ScrabbleTile extends StatelessWidget {
     this.multiplier = Multiplier.none,
     this.onTap,
     this.sideSize = 60,
-    this.fontSize = 18,
-    this.smallFontSize = 15,
   });
 
   final String letter;
@@ -20,8 +18,6 @@ class ScrabbleTile extends StatelessWidget {
   final Multiplier multiplier;
   final VoidCallback? onTap;
   final double sideSize;
-  final double fontSize;
-  final double smallFontSize;
 
   @override
   Widget build(BuildContext context) {
@@ -42,22 +38,29 @@ class ScrabbleTile extends StatelessWidget {
                   right: 3,
                   child: Text(
                     '$points',
-                    style: style.copyWith(fontSize: smallFontSize, height: 1.2),
+                    style: style.copyWith(
+                      fontSize: sideSize * 0.19,
+                      height: 1.2,
+                    ),
                   ),
                 ),
-                if (multiplier.type == MultiplierType.letter)
+                if (multiplier != Multiplier.none)
                   Positioned(
-                    bottom: 1,
-                    left: 3,
+                    top: 1,
+                    left: 4,
                     child: Text(
-                      'x${multiplier.value}',
-                      style: style.copyWith(fontSize: 11),
+                      '×${multiplier.value}',
+                      style: style.copyWith(fontSize: sideSize * 0.2),
                     ),
                   ),
                 Center(
                   child: Text(
                     letter,
-                    style: style.copyWith(fontSize: fontSize),
+                    style: style.copyWith(
+                      // Blanks and some letters take several characters.
+                      fontSize: sideSize * (letter.length > 1 ? 0.32 : 0.42),
+                      height: 1,
+                    ),
                   ),
                 ),
               ],

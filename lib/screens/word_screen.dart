@@ -136,8 +136,12 @@ class _WordScreenState extends State<WordScreen> {
         context.watch<ScrabbleDictionary>().sourceOf(_language) !=
             DictionarySource.none;
     final factor = _word.wordFactor;
-    final score =
-        '${_word.letterScore}${factor > 1 ? ' x$factor' : ''}${_bonus50 ? ' +50' : ''}';
+    final score = [
+      '${_word.letterScore}',
+      if (factor > 1) ' × $factor',
+      if (_bonus50) ' + 50',
+      if (factor > 1 || _bonus50) ' = $_totalScore',
+    ].join();
     return PopScope(
       canPop: !_keyboardVisible,
       onPopInvokedWithResult: (didPop, _) {

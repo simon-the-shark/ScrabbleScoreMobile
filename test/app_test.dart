@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:scrabble_score/l10n/l10n.dart';
 import 'package:scrabble_score/main.dart';
 import 'package:scrabble_score/models/language.dart';
+import 'package:scrabble_score/widgets/my_custom_icons_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers.dart';
@@ -75,7 +76,7 @@ void main() {
     await tap(find.text('K'));
     await tap(find.text('Potrójna premia słowna'));
     await tap(find.text('OK'));
-    expect(find.text('Punkty: 5 x3'), findsOneWidget);
+    expect(find.text('Punkty: 5 × 3 = 15'), findsOneWidget);
     await tap(find.text('Dolicz słowo'));
     expect(find.text('Ostatni ruch: Ala +15 (KOT)'), findsOneWidget);
 
@@ -87,6 +88,8 @@ void main() {
     expect(find.text('Wyniki'), findsOneWidget);
     expect(find.text('18'), findsOneWidget);
     expect(find.text('-3'), findsOneWidget);
+    // No third place in a game of two.
+    expect(find.byIcon(MyCustomIcons.medal), findsOneWidget);
 
     await tap(find.byType(CloseButton));
     await tap(find.text('Historia'));

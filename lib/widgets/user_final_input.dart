@@ -30,7 +30,7 @@ class UserFinalInput extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = Styles.playerColors[player.number]!;
-    final borderColor = hasFocus ? color : Colors.white;
+    final borderColor = hasFocus ? color : Colors.black26;
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 5),
       color: Styles.dirtyWhite,
@@ -58,10 +58,9 @@ class UserFinalInput extends StatelessWidget {
                     width: width,
                     height: tileSize + 2,
                     decoration: BoxDecoration(
-                      color: tiles.isEmpty ? null : Colors.white,
-                      border: tiles.isEmpty
-                          ? Border(bottom: BorderSide(color: borderColor))
-                          : Border.all(color: borderColor),
+                      color: Colors.white54,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: borderColor),
                     ),
                     child: Stack(
                       alignment: Alignment.centerLeft,
@@ -84,8 +83,6 @@ class UserFinalInput extends StatelessWidget {
                                 letter: tile,
                                 points: language.pointsOf(tile),
                                 sideSize: tileSize,
-                                fontSize: 15,
-                                smallFontSize: 11,
                               ),
                             if (hasFocus && tiles.length < maxTiles)
                               Cursor(
