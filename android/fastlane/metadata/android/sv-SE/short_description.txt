@@ -1,0 +1,1 @@
+Räknar poäng i ordspel, kontrollerar ord och kopplar ihop flera telefoner.

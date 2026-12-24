@@ -1,0 +1,31 @@
+Spelar ni ordspel runt bordet? Lägg undan papper och penna. ScrabbleScore räknar poängen åt er.
+
+Skriv in ordet, markera bonusarna och klart. Poängen hamnar direkt på poängtavlan.
+
+POÄNGRÄKNING
+• bokstavsvärden från den svenska utgåvan, även för Å, Ä, Ö och blanka brickor
+• bonus för bokstäver och ord, och 50 extra poäng när du lägger alla brickor
+• ångra det senaste draget om någon gör fel
+• avräkning för oanvända brickor när spelet är slut
+
+SJU SPRÅK
+• spela på svenska, norska, engelska, tyska, nederländska, katalanska eller polska
+• varje språk har egna bokstäver, poäng, tangentbord och ordlista
+
+ORDLISTA
+• kontrollerar om ett ord finns med i listan
+• fungerar online, eller offline när den har laddats ner
+• kan stängas av
+
+SPELA TILLSAMMANS
+• dela spelet med en kod så kan alla skriva in ord på sin egen telefon
+• poängen syns direkt på alla enheter
+• alla behöver inte gå med: en person kan räkna åt alla
+
+PRAKTISKT
+• 2 till 4 spelare
+• tangentbord med svenska bokstäver och röstinmatning
+• spelhistorik och möjlighet att fortsätta oavslutade spel
+• utan reklam och utan konto
+
+Ordlistorna är inga officiella turneringslistor. Det här är en inofficiell hjälpapp utan koppling till utgivarna av Scrabble. Själva spelet ingår inte: ni behöver ett bräde och brickor.

@@ -1,0 +1,31 @@
+Playing with words around the table? Put the pen and paper away. ScrabbleScore keeps the score for you.
+
+Enter the word, mark the bonuses and you are done. The score goes straight to the scoreboard.
+
+KEEPING SCORE
+• letter values of the English edition, blanks included
+• letter and word bonuses, and 50 extra points for playing all your tiles
+• undo the last move when somebody makes a mistake
+• unused tiles settled at the end of the game
+
+SEVEN LANGUAGES
+• play in English, German, Dutch, Norwegian, Swedish, Catalan or Polish
+• every language has its own letters, points, keyboard and dictionary
+
+DICTIONARY
+• checks whether a word is on the list
+• works online, or offline once downloaded
+• can be turned off
+
+PLAYING TOGETHER
+• share the game with a code and everybody can enter words on their own phone
+• scores show up on all devices right away
+• not everybody has to join: one person can keep score for all
+
+GOOD TO HAVE
+• 2 to 4 players
+• a keyboard made for tiles, and voice input
+• game history, and unfinished games you can resume
+• no ads and no account
+
+The dictionaries are not official tournament lists. This is an unofficial companion app, not affiliated with the publishers of Scrabble. The game itself is not included: you need a board and tiles.

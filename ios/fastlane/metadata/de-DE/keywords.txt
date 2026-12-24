@@ -1,0 +1,1 @@
+wortspiel,punkte,zähler,buchstaben,brettspiel,punktestand,wörter prüfen,spieler,rechner,steine

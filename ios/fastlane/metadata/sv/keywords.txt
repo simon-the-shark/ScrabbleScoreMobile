@@ -1,0 +1,1 @@
+ordspel,räknare,bokstäver,brädspel,poängtavla,ord,spelare,brickor,kontrollera ord,resultat

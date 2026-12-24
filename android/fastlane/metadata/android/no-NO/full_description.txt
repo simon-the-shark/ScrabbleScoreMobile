@@ -1,0 +1,31 @@
+Spiller dere ordspill rundt bordet? Legg bort penn og papir. ScrabbleScore teller poengene for dere.
+
+Skriv inn ordet, merk av bonusene, og det er gjort. Poengene havner rett på poengtavlen.
+
+POENGTELLING
+• bokstavverdiene fra den norske utgaven, også for Æ, Ø, Å og blanke brikker
+• bonus for bokstaver og ord, og 50 ekstra poeng når du legger alle brikkene
+• angre det siste trekket hvis noen gjør en feil
+• oppgjør for ubrukte brikker når spillet er slutt
+
+SJU SPRÅK
+• spill på norsk, svensk, engelsk, tysk, nederlandsk, katalansk eller polsk
+• hvert språk har egne bokstaver, poeng, tastatur og ordbok
+
+ORDBOK
+• sjekker om et ord står på listen
+• fungerer på nett, eller uten nett når den er lastet ned
+• kan slås av
+
+SPILL SAMMEN
+• del spillet med en kode, så kan alle skrive inn ord på sin egen telefon
+• poengene vises med en gang på alle enheter
+• ikke alle må bli med: Én person kan telle for alle
+
+PRAKTISK
+• 2 til 4 spillere
+• tastatur med norske bokstaver og taleinndata
+• spillhistorikk og mulighet til å fortsette uferdige spill
+• uten reklame og uten konto
+
+Ordbøkene er ikke offisielle turneringslister. Dette er en uoffisiell hjelpeapp uten tilknytning til utgiverne av Scrabble. Selve spillet følger ikke med: Dere trenger et brett og brikker.

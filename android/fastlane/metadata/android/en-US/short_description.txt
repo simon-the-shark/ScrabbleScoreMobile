@@ -1,0 +1,1 @@
+Keeps score in word games, checks your words and links several phones.

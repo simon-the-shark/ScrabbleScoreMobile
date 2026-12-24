@@ -6,7 +6,7 @@ Flutter mobile application for calculating and tracking score in Scrabble. Remak
  **Note: I am not affilated with Scrabble's publishers in any way.**
  
  ## Screenshots
- <img src="docs/1.jpg" width="250"> <img src="docs/2.jpg" width="250"> <img src="docs/3.jpg" width="250"> <img src="docs/6.jpg" width="250"> <img src="docs/4.jpg" width="250"> <img src="docs/5.jpg" width="250">
+ <img src="ios/fastlane/screenshots/en-US/iphone-1-scores.png" width="180"> <img src="ios/fastlane/screenshots/en-US/iphone-2-word.png" width="180"> <img src="ios/fastlane/screenshots/en-US/iphone-3-bonus.png" width="180"> <img src="ios/fastlane/screenshots/en-US/iphone-4-share.png" width="180"> <img src="ios/fastlane/screenshots/en-US/iphone-5-results.png" width="180">
  
 ## Key features
 * Calculates the value of a word, inluding letter and word multipliers.

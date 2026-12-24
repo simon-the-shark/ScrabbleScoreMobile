@@ -1,0 +1,1 @@
+word game,points,counter,tiles,board game,scoreboard,word checker,players,calculator,letters,tally
