@@ -36,4 +36,14 @@ platform :android do
       )
     end
   end
+
+  desc "Upload the Google Play description and graphics"
+  lane :metadata do
+    upload_to_play_store(
+      track: "internal",
+      skip_upload_apk: true,
+      skip_upload_aab: true,
+      skip_upload_changelogs: true
+    )
+  end
 end

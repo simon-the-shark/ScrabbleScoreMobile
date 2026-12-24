@@ -1,0 +1,27 @@
+Gracie w słowa przy stole? Odłóżcie kartkę i długopis. ScrabbleScore policzy punkty za Was.
+
+Wpisz ułożone słowo, zaznacz premie i gotowe. Wynik od razu trafia na tablicę.
+
+LICZENIE PUNKTÓW
+• wartości polskich liter, także płytek ze znakami i blanków
+• premie literowe i słowne oraz dodatkowe 50 punktów za wyłożenie wszystkich płytek
+• cofanie ostatniego ruchu, gdy ktoś się pomyli
+• rozliczenie niewykorzystanych płytek na koniec gry
+
+SŁOWNIK
+• sprawdzanie, czy słowo jest dozwolone, na podstawie słownika do gier sjp.pl
+• działa online albo offline, po pobraniu na urządzenie
+• można go wyłączyć
+
+WSPÓLNA GRA
+• udostępnij rozgrywkę kodem, a każdy wpisze słowa ze swojego telefonu
+• wyniki widać od razu na wszystkich urządzeniach
+• nie każdy musi dołączać: jedna osoba może liczyć za wszystkich
+
+WYGODA
+• od 2 do 4 graczy
+• klawiatura z polskimi literami i wpisywanie głosem
+• historia rozgrywek i wznawianie niedokończonych gier
+• bez reklam i bez zakładania konta
+
+To nieoficjalna aplikacja pomocnicza, niezwiązana z wydawcami gry Scrabble. Nie zawiera samej gry: potrzebna jest plansza i płytki.

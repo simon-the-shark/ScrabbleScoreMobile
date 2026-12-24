@@ -72,4 +72,17 @@ platform :ios do
       )
     end
   end
+
+  desc "Upload the App Store description and screenshots, without submitting anything for review"
+  lane :metadata do
+    deliver(
+      api_key: api_key,
+      app_version: File.read("../../pubspec.yaml")[/^version:\s*([\d.]+)/, 1],
+      skip_binary_upload: true,
+      overwrite_screenshots: true,
+      submit_for_review: false,
+      run_precheck_before_submit: false,
+      force: true # no HTML preview to confirm
+    )
+  end
 end

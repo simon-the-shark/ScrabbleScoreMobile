@@ -1,0 +1,1 @@
+Liczy punkty w grach słownych, sprawdza słowa i łączy kilka telefonów.

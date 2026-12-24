@@ -63,3 +63,9 @@ z menedżera haseł.
 
 GitHub anuluje job, na który przez 15 minut nie znalazł runnera (zwykle macOS). „CD” samo go wtedy ponawia, najwyżej 11
 razy (`cd_retry.yaml`). Błędy w trakcie builda i buildy odpalone ręcznie nie są ponawiane.
+
+## 5. Opisy i zrzuty ekranu w sklepach
+
+Leżą w `ios/fastlane/{metadata,screenshots}` i `android/fastlane/metadata`. Po zmianie wyślij je poleceniem
+`bundle exec fastlane metadata` w `ios/` (zmienne `APP_STORE_CONNECT_API_KEY_*`) i w `android/` (plik
+`service-account-key.json`). Nic nie jest przy tym zgłaszane do recenzji. Polityka prywatności: `docs/privacy.md`.
