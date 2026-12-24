@@ -121,6 +121,23 @@ void main() {
     await tap(find.textContaining('Ola 0'));
     expect(find.text('Zakończ rozgrywkę'), findsOneWidget);
     expect(find.text('Ola'), findsOneWidget);
+    await tap(find.byType(CloseButton));
+    await tap(find.text('Wyjdź'));
+
+    // Deleting.
+    await tap(find.text('Historia'));
+    final games = find.byType(ListTile);
+    expect(games, findsNWidgets(3));
+    await tester.longPress(games.at(0));
+    await settle(tester);
+    await tap(games.at(1));
+    await tap(find.byIcon(Icons.delete));
+    expect(find.text('Usunąć 2 rozgrywki?'), findsOneWidget);
+    await tap(find.text('Anuluj'));
+    expect(games, findsNWidgets(3));
+    await tap(find.byIcon(Icons.delete));
+    await tap(find.text('Usuń'));
+    expect(games, findsOneWidget);
   });
 
   // Small enough for texts and keyboards to overflow if anything does.

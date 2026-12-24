@@ -67,6 +67,8 @@
   "historyTitle": "Spelhistorik",
   "historyEmpty": "Dina spel visas här!",
   "historyError": "Historiken kunde inte läsas in",
+  "deleteTitle": "{count, plural, one{Ta bort spelet?} other{Ta bort {count} spel?}}",
+  "deleteContent": "Det går inte att ångra.",
   "points": "Poäng: {points}",
   "bonusTitle": "Bonus +50",
   "bonusContent": "Vill du lägga till 50 bonuspoäng för att alla brickor lades i ett drag?",

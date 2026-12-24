@@ -229,6 +229,20 @@ class AppLocalizationsDe extends AppLocalizations {
   String get historyError => 'Der Verlauf konnte nicht geladen werden';
 
   @override
+  String deleteTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Spiele löschen?',
+      one: 'Spiel löschen?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deleteContent => 'Das kann nicht rückgängig gemacht werden.';
+
+  @override
   String points(String points) {
     return 'Punkte: $points';
   }

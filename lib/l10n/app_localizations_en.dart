@@ -229,6 +229,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get historyError => 'The history could not be loaded';
 
   @override
+  String deleteTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Delete $count games?',
+      one: 'Delete the game?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deleteContent => 'This cannot be undone.';
+
+  @override
   String points(String points) {
     return 'Points: $points';
   }

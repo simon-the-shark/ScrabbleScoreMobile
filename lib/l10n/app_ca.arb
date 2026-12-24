@@ -67,6 +67,8 @@
   "historyTitle": "Historial de partides",
   "historyEmpty": "Aquí hi veuràs les teves partides!",
   "historyError": "No s'ha pogut carregar l'historial",
+  "deleteTitle": "{count, plural, one{Vols suprimir la partida?} other{Vols suprimir {count} partides?}}",
+  "deleteContent": "Aquesta acció no es pot desfer.",
   "points": "Punts: {points}",
   "bonusTitle": "Bonificació de +50",
   "bonusContent": "Vols afegir 50 punts per haver col·locat totes les fitxes del faristol en una sola jugada?",

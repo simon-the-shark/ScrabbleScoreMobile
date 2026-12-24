@@ -5,6 +5,7 @@ import '../l10n/l10n.dart';
 import '../models/saved_game.dart';
 import '../providers/games.dart';
 import '../styles.dart';
+import '../widgets/dialogs.dart';
 import '../widgets/my_custom_icons_icons.dart';
 import '../widgets/podium_box.dart';
 import 'game_menu_screen.dart';
@@ -35,6 +36,15 @@ class _HistoryScreenState extends State<HistoryScreen> {
   });
 
   Future<void> _delete() async {
+    final l10n = context.l10n;
+    final confirmed = await confirm(
+      context,
+      title: l10n.deleteTitle(_selected.length),
+      content: l10n.deleteContent,
+      yes: l10n.delete,
+      no: l10n.cancel,
+    );
+    if (!confirmed || !mounted) return;
     await context.read<Games>().delete(_selected);
     if (mounted) setState(() => _selected = {});
   }
