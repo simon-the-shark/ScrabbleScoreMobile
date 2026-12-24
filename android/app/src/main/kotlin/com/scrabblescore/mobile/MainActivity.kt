@@ -1,4 +1,4 @@
-package com.scrabble_score.mobile
+package com.scrabblescore.mobile
 
 import io.flutter.embedding.android.FlutterActivity
 

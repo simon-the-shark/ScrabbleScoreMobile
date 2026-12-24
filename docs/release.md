@@ -1,6 +1,6 @@
 # Wydawanie apki (Android i iOS)
 
-Identyfikatory: Android `com.scrabble_score.mobile`, iOS `com.scrabblescore.mobile`. Team Apple: `KWQW4NSRZ4`.
+Identyfikator na obu platformach: `com.scrabblescore.mobile`. Team Apple: `KWQW4NSRZ4`.
 
 Push na `master`, który podnosi `version:` w `pubspec.yaml`, uruchamia testy, a potem wysyła apkę do Google Play (testy
 wewnętrzne) i TestFlight (testerzy wewnętrzni). Każdą platformę można też odpalić ręcznie: Actions → „CD - Android” /
