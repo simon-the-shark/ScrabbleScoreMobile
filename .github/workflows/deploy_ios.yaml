@@ -1,0 +1,80 @@
+name: CD - iOS (TestFlight internal)
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: xcode-27 # macOS 27; GitHub names this image after Xcode, there is no macos-27
+    timeout-minutes: 90
+    environment: cd
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version-file: pubspec.yaml
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get --enforce-lockfile
+
+      - name: App version
+        id: version
+        run: echo "version=$(grep '^version:' pubspec.yaml | sed 's/version:[[:space:]]*//' | tr -d '\r\n ')" >> "$GITHUB_OUTPUT"
+
+      - name: Signing repo key and App Store Connect API key
+        env:
+          MATCH_GIT_URL: ${{ secrets.MATCH_GIT_URL }}
+          MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+          MATCH_GIT_PRIVATE_KEY: ${{ secrets.MATCH_GIT_PRIVATE_KEY }}
+          APP_STORE_CONNECT_API_KEY_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_KEY_ID }}
+          APP_STORE_CONNECT_API_KEY_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_P8_B64: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8_B64 }}
+        run: |
+          for name in MATCH_GIT_URL MATCH_PASSWORD MATCH_GIT_PRIVATE_KEY APP_STORE_CONNECT_API_KEY_KEY_ID \
+            APP_STORE_CONNECT_API_KEY_ISSUER_ID APP_STORE_CONNECT_API_KEY_P8_B64; do
+            if [ -z "${!name}" ]; then echo "::error::Missing the $name secret, see docs/release.md"; exit 1; fi
+          done
+          mkdir -p ~/.ssh
+          echo "$MATCH_GIT_PRIVATE_KEY" > ~/.ssh/match_key
+          chmod 600 ~/.ssh/match_key
+          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts
+          echo "$APP_STORE_CONNECT_API_KEY_P8_B64" | base64 -d > ios/AuthKey.p8
+
+      - name: Flutter build settings for Xcode
+        # Resolves the Swift packages, where xcodebuild itself sometimes crashes, so try again before failing the deploy.
+        run: |
+          for attempt in 1 2 3; do
+            if flutter build ios --release --config-only; then exit 0; fi
+            echo "::warning::Attempt $attempt of 3 failed"
+          done
+          exit 1
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+          working-directory: ios
+
+      - name: Build and upload to TestFlight
+        working-directory: ios
+        env:
+          CI: "true"
+          # The first `xcodebuild -showBuildSettings` on a fresh runner can take minutes. Seconds; each retry waits longer.
+          FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: "60"
+          FASTLANE_XCODEBUILD_SETTINGS_RETRIES: "6"
+          MATCH_GIT_URL: ${{ secrets.MATCH_GIT_URL }}
+          MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+          GIT_SSH_COMMAND: ssh -i ~/.ssh/match_key -o IdentitiesOnly=yes
+          APP_STORE_CONNECT_API_KEY_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_KEY_ID }}
+          APP_STORE_CONNECT_API_KEY_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_KEY_PATH: ${{ github.workspace }}/ios/AuthKey.p8
+          APP_VERSION: ${{ steps.version.outputs.version }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: bundle exec fastlane internal

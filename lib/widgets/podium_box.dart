@@ -1,44 +1,36 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../helpers/scrabble_helper.dart';
 import 'my_custom_icons_icons.dart';
 
 class PodiumBox extends StatelessWidget {
-  PodiumBox(this.height, this.width, this.place);
+  const PodiumBox(this.height, this.place, {super.key});
 
-  final int place;
+  /// Height of the whole podium.
   final double height;
-  final double width;
+  final int place;
 
-  static const placeColors = const {
-    1: const Color.fromRGBO(214, 175, 54, 1),
-    2: const Color.fromRGBO(167, 167, 173, 1),
-    3: const Color.fromRGBO(167, 112, 68, 1),
-    4: ScrabbleHelper.DIRTY_WHITE,
-  };
-  static const placeHeightsFactors = const {
-    1: 0.6,
-    2: 0.4,
-    3: 0.3,
-    4: 0.1,
-  };
+  static const gold = Color.fromRGBO(214, 175, 54, 1);
+  static const _silver = Color.fromRGBO(167, 167, 173, 1);
+  static const _bronze = Color.fromRGBO(167, 112, 68, 1);
+  static const _heightFactors = {1: 0.6, 2: 0.4, 3: 0.3, 4: 0.1};
+
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: placeHeightsFactors[place] * height,
-      width: width / 4,
+      height: _heightFactors[place]! * height,
+      width: double.infinity,
       child: Card(
-        color: ScrabbleHelper.DIRTY_WHITE,
+        color: ScrabbleHelper.dirtyWhite,
         child: Padding(
-          padding: const EdgeInsets.all(10.0),
+          padding: const EdgeInsets.all(10),
           child: FittedBox(
-            child: place == 1
-                ? Icon(MyCustomIcons.trophy, color: placeColors[1])
-                : place == 2
-                    ? Icon(MyCustomIcons.medal, color: placeColors[2])
-                    : place == 3
-                        ? Icon(MyCustomIcons.medal, color: placeColors[3])
-                        : Container(),
+            child: switch (place) {
+              1 => const Icon(MyCustomIcons.trophy, color: gold),
+              2 => const Icon(MyCustomIcons.medal, color: _silver),
+              3 => const Icon(MyCustomIcons.medal, color: _bronze),
+              _ => const SizedBox.shrink(),
+            },
           ),
         ),
       ),

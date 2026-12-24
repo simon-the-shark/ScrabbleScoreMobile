@@ -1,0 +1,39 @@
+default_platform(:android)
+
+# Discord message on a failed lane (CI only, when DISCORD_WEBHOOK_URL is set).
+error do |lane, exception|
+  if ENV["CI"] == "true" && !ENV["DISCORD_WEBHOOK_URL"].to_s.empty?
+    discord_notifier(
+      webhook_url: ENV["DISCORD_WEBHOOK_URL"],
+      title: "ScrabbleScore Android: deploy failed",
+      description: exception.message.to_s[0..1000],
+      success: false,
+      fields: [{ name: "Lane", value: lane.to_s, inline: true }]
+    )
+  end
+end
+
+platform :android do
+  desc "Upload the release app bundle (flutter build appbundle) to the Google Play internal track"
+  lane :internal do
+    upload_to_play_store(
+      track: "internal",
+      aab: "../build/app/outputs/bundle/release/app-release.aab",
+      skip_upload_apk: true,
+      skip_upload_changelogs: true,
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
+
+    if ENV["CI"] == "true" && !ENV["DISCORD_WEBHOOK_URL"].to_s.empty?
+      discord_notifier(
+        webhook_url: ENV["DISCORD_WEBHOOK_URL"],
+        title: "ScrabbleScore Android",
+        description: "New build on Google Play (internal testing).",
+        success: true,
+        fields: [{ name: "Version", value: ENV["APP_VERSION"] || "-", inline: true }]
+      )
+    end
+  end
+end

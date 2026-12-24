@@ -13,16 +13,24 @@
 ///
 ///
 ///
+library;
+
 import 'package:flutter/widgets.dart';
 
 class MyCustomIcons {
   MyCustomIcons._();
 
   static const _kFontFam = 'MyCustomIcons';
-  static const _kFontPkg = null;
+  static const String? _kFontPkg = null;
 
-  static const IconData trophy =
-      IconData(0xe800, fontFamily: _kFontFam, fontPackage: _kFontPkg);
-  static const IconData medal =
-      IconData(0xe801, fontFamily: _kFontFam, fontPackage: _kFontPkg);
+  static const IconData trophy = IconData(
+    0xe800,
+    fontFamily: _kFontFam,
+    fontPackage: _kFontPkg,
+  );
+  static const IconData medal = IconData(
+    0xe801,
+    fontFamily: _kFontFam,
+    fontPackage: _kFontPkg,
+  );
 }

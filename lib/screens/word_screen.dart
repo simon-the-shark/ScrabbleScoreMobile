@@ -1,296 +1,269 @@
-import 'dart:io';
-
-import 'package:flutter/material.dart';
-import 'package:keyboard_actions/keyboard_actions.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../helpers/locator.dart';
 import '../helpers/scrabble_helper.dart';
+import '../models/move.dart';
 import '../providers/game.dart';
 import '../providers/scrabble_dictionary.dart';
-import '../widgets/blank_lock_button.dart';
-import '../widgets/blank_tile.dart';
+import '../widgets/dialogs.dart';
 import '../widgets/dictionary_check_widget.dart';
+import '../widgets/multipliers_dialog.dart';
 import '../widgets/scrabble_keyboard.dart';
 import '../widgets/scrabble_tile.dart';
 import '../widgets/speech_to_text.dart';
 
 class WordScreen extends StatefulWidget {
-  WordScreen(this.player, {key}) : super(key: key);
+  const WordScreen(this.player, {super.key});
+
+  static const routeName = '/game/word';
+
   final int player;
-  static const routeName = "/game/word";
+
   @override
-  WordScreenState createState() => WordScreenState();
+  State<WordScreen> createState() => _WordScreenState();
 }
 
-class WordScreenState extends State<WordScreen> {
-  final textNode = FocusNode();
-  final notifier = ValueNotifier<String>("");
-  int score = 0;
-  List<String> word = [];
-  Map<int, Multipliers> multipliers = {};
-  bool bonus50 = false;
+class _WordScreenState extends State<WordScreen> {
+  /// The same for every attempt, so that retrying after a network error does
+  /// not count the word twice.
+  final _moveId = Move.newId();
 
-  int get wordMultiplyFactor {
-    int returnFactor = 1;
-    multipliers.values
-        .where((element) => element.type == MultipliersType.word)
-        .forEach((element) => returnFactor *= element.value);
-    return returnFactor;
+  /// See [ScrabbleHelper.calculateScoreWithLetterMultipliers] for the format.
+  List<String> _word = [];
+
+  /// Keyed by indexes of [_word].
+  Map<int, Multiplier> _multipliers = {};
+  bool _bonus50 = false;
+  bool _keyboardVisible = true;
+  bool _saving = false;
+
+  bool get _blankPending => _word.lastOrNull == '(';
+
+  int get _letterScore =>
+      ScrabbleHelper.calculateScoreWithLetterMultipliers(_word, _multipliers);
+
+  int get _wordFactor => _multipliers.values
+      .where((multiplier) => multiplier.type == MultiplierType.word)
+      .fold(1, (factor, multiplier) => factor * multiplier.value);
+
+  int get _totalScore => _letterScore * _wordFactor + (_bonus50 ? 50 : 0);
+
+  void _addLetter(String letter) {
+    if (!ScrabbleHelper.letters.containsKey(letter)) return;
+    setState(() => _word.addAll([letter, if (_blankPending) ')']));
   }
 
-  int get bonus => bonus50 ? 50 : 0;
-
-  String get multiplyLabel =>
-      wordMultiplyFactor > 1 ? " x$wordMultiplyFactor" : "";
-
-  String get bonus50Label => bonus50 ? " +50" : "";
-
-  void addMultiplier(int index, Multipliers multi) => setState(() {
-        multipliers[index] = multi;
-        score = ScrabbleHelper.calculateScoreWithLetterMultipliers(
-            word, multipliers);
-      });
-  void setWord(String value) {
+  void _backspace() {
+    if (_word.isEmpty) return;
     setState(() {
-      multipliers = {};
-      word = value
-          .toUpperCase()
-          .split("")
-          .where((element) =>
-              element != " " && ScrabbleHelper.LETTERS[element] != null)
-          .toList();
-      score =
-          ScrabbleHelper.calculateScoreWithLetterMultipliers(word, multipliers);
+      final length = _word.length - (_word.last == ')' ? 3 : 1);
+      _word.removeRange(length, _word.length);
+      _multipliers.removeWhere((index, _) => index >= length);
     });
   }
 
-  void onChanged() {
-    var value = notifier.value;
-    if (value == "") return;
-    if (value == null && word.length > 0) if (word.last == ")")
-      setState(() {
-        multipliers.remove(word.length - 2);
-        word.removeRange(word.length - 3, word.length);
-      });
-    else
-      setState(() {
-        multipliers.remove(word.length - 1);
-        word.removeAt(word.length - 1);
-        score = ScrabbleHelper.calculateScoreWithLetterMultipliers(
-            word, multipliers);
-      });
-    else if (ScrabbleHelper.LETTERS.keys.contains(value)) if (word.length > 0 &&
-        word.last == "(")
-      setState(() {
-        word.add(value.toUpperCase());
-        word.add(")");
-        locator<GlobalKey<BlankLockButtonState>>()?.currentState?.unpresss();
-      });
-    else
-      setState(() {
-        word.add(value.toUpperCase());
-        score = ScrabbleHelper.calculateScoreWithLetterMultipliers(
-            word, multipliers);
-      });
-    else if (value == "(")
-      setState(() {
-        word.add(value);
-      });
-  }
-
-  @override
-  void initState() {
-    notifier.addListener(onChanged);
-    super.initState();
-    WidgetsBinding.instance.addObserver(RefreshOnResume());
-    textNode.requestFocus();
-    Future.delayed(Duration.zero, rebuild);
-  }
-
-  @override
-  void dispose() {
-    notifier.dispose();
-    super.dispose();
-  }
-
-  List<Widget> buildTiles() {
-    List<Widget> tiles = [];
-    for (var i = 0; i < word.length; i++) {
-      var char = word[i];
-      if (char == "(" && i == word.length - 1)
-        tiles.add(BlankTile(tileIndex: i));
-      else if (ScrabbleHelper.LETTERS[char] != null) {
-        if (i < word.length - 1 && word[i + 1] == ")")
-          tiles.add(BlankTile(letter: char, tileIndex: i));
-        else
-          tiles.add(
-            ScrabbleTile(
-              letter: char,
-              points: ScrabbleHelper.LETTERS[char],
-              tileIndex: i,
-            ),
-          );
-      } else
-        tiles.add(Container(width: 0, height: 0));
+  void _toggleBlank() => setState(() {
+    if (_blankPending) {
+      _word.removeLast();
+    } else {
+      _word.add('(');
     }
-    return tiles;
+  });
+
+  void _setSpokenWord(String text) => setState(() {
+    _multipliers = {};
+    _word = text
+        .toUpperCase()
+        .split('')
+        .where(
+          (letter) =>
+              letter != ' ' && ScrabbleHelper.letters.containsKey(letter),
+        )
+        .toList();
+  });
+
+  void _showKeyboard(bool visible) =>
+      setState(() => _keyboardVisible = visible);
+
+  Future<void> _chooseMultiplier(int index, String label) async {
+    _showKeyboard(false);
+    final multiplier = await showDialog<Multiplier>(
+      context: context,
+      builder: (_) =>
+          MultipliersDialog(label, _multipliers[index] ?? Multiplier.none),
+    );
+    if (multiplier == null || !mounted) return;
+    setState(() => _multipliers[index] = multiplier);
   }
 
-  void rebuild() => setState(() {});
-  @override
-  Widget build(BuildContext context) {
-    MediaQuery.of(context).orientation;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text("Punkty: $score$multiplyLabel$bonus50Label"),
-        actions: <Widget>[
-          if (!bonus50)
-            IconButton(
-                icon: const Text("+50"),
-                onPressed: () async {
-                  hideKeyboard();
-                  var confirmation = await showDialog(
-                      context: context,
-                      child: AlertDialog(
-                        title: const Text("Premia +50"),
-                        content: const Text(
-                            "Czy chcesz dodać premię 50 punktów za wyłożenie wszytskich płytek ze stojaczka podczas jednej tury? "),
-                        actions: <Widget>[
-                          FlatButton(
-                            child: const Text("Nie"),
-                            onPressed: () => Navigator.of(context).pop(false),
-                          ),
-                          FlatButton(
-                            child: const Text("Tak"),
-                            onPressed: () => Navigator.of(context).pop(true),
-                          ),
-                        ],
-                      ));
-                  if (confirmation == true)
-                    setState(() {
-                      bonus50 = true;
-                    });
-                }),
-        ],
-      ),
-      floatingActionButton: textNode.hasFocus
-          ? null
-          : FloatingActionButton(
-              key: ValueKey("keyboard"),
-              heroTag: "keyboard",
-              child: const Icon(Icons.keyboard),
-              onPressed: () => setState(() {
-                textNode.requestFocus();
-              }),
-            ),
-      body: GestureDetector(
-        onTap: () {
-          setState(() {
-            if (!textNode.hasFocus)
-              textNode.requestFocus();
-            else
-              textNode.unfocus();
-          });
-        },
-        child: WillPopScope(
-          onWillPop: () async {
-            if (!textNode.hasFocus) return true;
-            hideKeyboard();
-            return false;
-          },
-          child: KeyboardActions(
-            config: KeyboardActionsConfig(
-              keyboardActionsPlatform: KeyboardActionsPlatform.ALL,
-              keyboardBarColor: Colors.grey[200],
-              nextFocus: false,
-              actions: [
-                KeyboardAction(
-                  focusNode: textNode,
-                  displayActionBar: false,
-                  footerBuilder: (_) => ScrabbleKeyboard(
-                    notifier: notifier,
-                    hideKeyboard: hideKeyboard,
-                  ),
-                ),
-              ],
-            ),
-            child: Stack(
-              alignment: Alignment.center,
-              children: <Widget>[
-                KeyboardCustomInput<String>(
-                  focusNode: textNode,
-                  height: 0,
-                  notifier: notifier,
-                  builder: (context, val, hasFocus) {
-                    return Container();
-                  },
-                ),
-                if (word.length > 0)
-                  Column(
-                    children: <Widget>[
-                      Wrap(children: buildTiles()),
-                      const SizedBox(height: 7),
-                      Text(
-                        "Kliknij na płytkę, aby dodać premię",
-                        style: Theme.of(context).textTheme.caption,
-                      ),
-                    ],
-                  ),
-                if (word.length > 0 &&
-                    Provider.of<ScrabbleDictionary>(context).source !=
-                        DictionarySources.none)
-                  Positioned(
-                    top: 10,
-                    right: 10,
-                    child: DictionaryCheckWidget(word),
-                  ),
-                if (word.length == 0)
-                  Text(
-                    "Wpisz ułożone słowo",
-                    style: Theme.of(context)
-                        .textTheme
-                        .headline5
-                        .copyWith(fontStyle: FontStyle.italic),
-                  ),
-                if ((word.length != 0 || bonus50) && !textNode.hasFocus)
-                  Positioned(
-                    bottom: MediaQuery.of(context).orientation ==
-                            Orientation.portrait
-                        ? 50
-                        : 20,
-                    child: RaisedButton(
-                      child: const Text("Dolicz słowo"),
-                      onPressed: () {
-                        Provider.of<Game>(context, listen: false).addPoints(
-                            player: widget.player,
-                            points: (score * wordMultiplyFactor) + bonus);
-                        Navigator.of(context).pop();
-                      },
-                    ),
-                  ),
-                Positioned(
-                  bottom: textNode.hasFocus ? 4 : 75,
-                  right: 4,
-                  child: const SpeechToTextWidget(),
-                ),
-              ],
-            ),
-          ),
+  Future<void> _askForBonus() async {
+    _showKeyboard(false);
+    final confirmed = await confirm(
+      context,
+      title: 'Premia +50',
+      content: 'Czy chcesz dodać premię 50 punktów za wyłożenie wszystkich płytek ze stojaczka podczas jednej tury?',
+    );
+    if (confirmed && mounted) setState(() => _bonus50 = true);
+  }
+
+  Future<void> _submit() async {
+    final navigator = Navigator.of(context);
+    final route = ModalRoute.of(context);
+    setState(() => _saving = true);
+    final added = await tryGameAction(
+      context,
+      () => context.read<Game>().addMove(
+        Move(
+          id: _moveId,
+          player: widget.player,
+          points: _totalScore,
+          word: ScrabbleHelper.plainWord(_word),
         ),
       ),
     );
+    if (!mounted) return;
+    setState(() => _saving = false);
+    // Somebody might have finished the game, which closes this screen.
+    if (added && route!.isCurrent) navigator.pop();
   }
 
-  hideKeyboard() => setState(() {
-        textNode.unfocus();
-      });
-}
+  List<Widget> _buildTiles() => [
+    for (final (i, char) in _word.indexed)
+      if (char == '(' && i == _word.length - 1)
+        const ScrabbleTile(letter: '', points: 0)
+      else if (ScrabbleHelper.letters[char] case final points?)
+        _buildTile(i, char, points, isBlank: i > 0 && _word[i - 1] == '('),
+  ];
 
-class RefreshOnResume extends WidgetsBindingObserver {
+  Widget _buildTile(
+    int index,
+    String letter,
+    int points, {
+    required bool isBlank,
+  }) {
+    final label = isBlank ? '($letter)' : letter;
+    return ScrabbleTile(
+      letter: label,
+      points: isBlank ? 0 : points,
+      multiplier: _multipliers[index] ?? Multiplier.none,
+      onTap: () => _chooseMultiplier(index, label),
+    );
+  }
+
   @override
-  Future<Null> didChangeAppLifecycleState(AppLifecycleState state) async {
-    if (state == AppLifecycleState.resumed)
-      locator<GlobalKey<WordScreenState>>()?.currentState?.rebuild();
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final plainWord = ScrabbleHelper.plainWord(_word);
+    final checkWord =
+        plainWord.isNotEmpty &&
+        context.watch<ScrabbleDictionary>().source != DictionarySource.none;
+    final factorLabel = _wordFactor > 1 ? ' x$_wordFactor' : '';
+    return PopScope(
+      canPop: !_keyboardVisible,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _showKeyboard(false);
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(
+            'Punkty: $_letterScore$factorLabel${_bonus50 ? ' +50' : ''}',
+          ),
+          actions: [
+            if (!_bonus50)
+              TextButton(
+                style: TextButton.styleFrom(foregroundColor: Colors.white),
+                onPressed: _askForBonus,
+                child: const Text('+50'),
+              ),
+          ],
+        ),
+        body: Column(
+          children: [
+            Expanded(
+              child: SafeArea(
+                top: false,
+                bottom: !_keyboardVisible,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _showKeyboard(!_keyboardVisible),
+                  child: Stack(
+                    children: [
+                      Center(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.symmetric(vertical: 60),
+                          child: _word.isEmpty
+                              ? Text(
+                                  'Wpisz ułożone słowo',
+                                  style: textTheme.headlineSmall?.copyWith(
+                                    fontStyle: FontStyle.italic,
+                                  ),
+                                )
+                              : Column(
+                                  children: [
+                                    Wrap(children: _buildTiles()),
+                                    const SizedBox(height: 7),
+                                    Text(
+                                      'Kliknij na płytkę, aby dodać premię',
+                                      style: textTheme.bodySmall,
+                                    ),
+                                  ],
+                                ),
+                        ),
+                      ),
+                      if (checkWord)
+                        Positioned(
+                          top: 10,
+                          right: 10,
+                          child: DictionaryCheckWidget(plainWord),
+                        ),
+                      if (!_keyboardVisible &&
+                          (plainWord.isNotEmpty || _bonus50))
+                        Align(
+                          alignment: Alignment.bottomCenter,
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: 24),
+                            child: FilledButton(
+                              onPressed: _saving ? null : _submit,
+                              child: const Text('Dolicz słowo'),
+                            ),
+                          ),
+                        ),
+                      Positioned(
+                        bottom: 16,
+                        right: 16,
+                        child: Column(
+                          spacing: 16,
+                          children: [
+                            SpeechToTextWidget(
+                              onStart: () => _showKeyboard(false),
+                              onResult: _setSpokenWord,
+                            ),
+                            if (!_keyboardVisible)
+                              FloatingActionButton(
+                                heroTag: 'keyboard',
+                                tooltip: 'Klawiatura',
+                                onPressed: () => _showKeyboard(true),
+                                child: const Icon(Icons.keyboard),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            if (_keyboardVisible)
+              ScrabbleKeyboard(
+                onLetter: _addLetter,
+                onBackspace: _backspace,
+                onBlank: _toggleBlank,
+                blankActive: _blankPending,
+                onEnter: () => _showKeyboard(false),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 }

@@ -1,58 +1,41 @@
 import 'dart:io';
 
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:archive/archive_io.dart';
+import 'package:flutter/foundation.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 
-import '../providers/scrabble_dictionary.dart';
-import 'file_helper.dart';
+import 'remote_dictionary_helper.dart';
 
 class LocalDictionaryHelper {
-  static Future<bool> isDownloaded(SharedPreferences preferences) async {
-    var dir = ScrabbleDictionary.dir;
-    if (dir == null) return false;
-    var exist = await File("$dir/sjp-20200717.zip").exists();
-    if (exist && !ScrabbleDictionary.isUnpacked) {
-      var progress = preferences.getDouble("progress") ?? 0.0;
-      if (progress < 100) {
-        await FileHelper.delete(File("$dir/sjp-20200717.zip"));
-        return false;
-      }
-      return true;
+  static Future<File> _file(String extension) async {
+    final dir = (await getApplicationDocumentsDirectory()).path;
+    return File('$dir/$dictionaryName.$extension');
+  }
+
+  static Future<bool> isDownloaded() async => (await _file('db')).exists();
+
+  static Future<void> download(void Function(double) onProgress) async {
+    final zip = await _file('zip');
+    final db = await _file('db');
+    final unpackDir = Directory('${zip.path}-unpacked');
+    try {
+      await RemoteDictionaryHelper.download(zip.path, onProgress);
+      await compute(_unzip, (zip.path, unpackDir.path));
+      // The db shows up under its final name only once it is complete.
+      await File('${unpackDir.path}/$dictionaryName.db').rename(db.path);
+    } finally {
+      if (await zip.exists()) await zip.delete();
+      if (await unpackDir.exists()) await unpackDir.delete(recursive: true);
     }
-    return exist;
   }
 
-  static Future<bool> get isUnpacked async {
-    var dir = ScrabbleDictionary.dir;
-    if (dir == null) return false;
-    return await File("$dir/sjp-20200717.db").exists();
-  }
-
-  static Future<void> unzip() async {
-    var dir = ScrabbleDictionary.dir;
-    if (dir == null) return false;
-    if (!ScrabbleDictionary.isDownloaded || ScrabbleDictionary.isUnpacked)
-      return;
-    await FileHelper.unzip(
-        file: File("$dir/sjp-20200717.zip"), destinationDir: dir);
-  }
-
-  static Future<void> deleteZip() async {
-    var dir = ScrabbleDictionary.dir;
-    if (dir == null) return false;
-
-    await FileHelper.delete(File("$dir/sjp-20200717.zip"));
-  }
+  static Future<void> _unzip((String, String) paths) =>
+      extractFileToDisk(paths.$1, paths.$2);
 
   static Future<bool> isApproved(String word) async {
-    try {
-      var dir = ScrabbleDictionary.dir;
-      var database = await openDatabase("$dir/sjp-20200717.db", version: 1);
-      var result = await database
-          .rawQuery("SELECT COUNT(word) FROM words WHERE word='$word' LIMIT 1");
-      return result[0].values.toList()[0] > 0;
-    } catch (e) {
-      return null;
-    }
+    final db = await openReadOnlyDatabase((await _file('db')).path);
+    final rows = await db.query('words', where: 'word = ?', whereArgs: [word]);
+    return rows.isNotEmpty;
   }
 }

@@ -1,60 +1,45 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../helpers/scrabble_helper.dart';
 import 'logo.dart';
 import 'scrabble_tile.dart';
 
 class NameWidget extends StatelessWidget {
-  const NameWidget();
+  const NameWidget({super.key});
+
+  static const _logoSize = 60;
+
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.end,
-      children: [
-        LayoutBuilder(
-          builder: (context, constraints) {
-            var logo = 60;
-            var width = constraints.maxWidth;
-            width -= logo;
-            var itemWidth = min((width / 6) - 5, 50.0);
-            return Row(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final tileSize = min((constraints.maxWidth - _logoSize) / 6 - 5, 50.0);
+        List<Widget> tiles(String text) => [
+          for (final letter in text.split(''))
+            ScrabbleTile(
+              letter: letter,
+              points: ScrabbleHelper.letters[letter]!,
+              sideSize: tileSize,
+              fontSize: 16,
+              smallFontSize: 12,
+            ),
+        ];
+        return Column(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            Row(
               mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Logo(),
-                for (var letter in ["R", "A", "B", "B", "L", "E"])
-                  ScrabbleTile(
-                    letter: letter,
-                    points: ScrabbleHelper.LETTERS[letter],
-                    sideSize: itemWidth,
-                    smallFontSize: 13,
-                    textStyle: ScrabbleHelper.textStyle.copyWith(fontSize: 16),
-                  ),
-              ],
-            );
-          },
-        ),
-        LayoutBuilder(builder: (context, constraints) {
-          var logo = 60;
-          var width = constraints.maxWidth;
-          width -= logo;
-          var itemWidth = min((width / 6) - 6, 50.0);
-          return Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              for (var letter in ["S", "C", "O", "R", "E"])
-                ScrabbleTile(
-                  letter: letter,
-                  points: ScrabbleHelper.LETTERS[letter],
-                  sideSize: itemWidth,
-                  smallFontSize: 12,
-                  textStyle: ScrabbleHelper.textStyle.copyWith(fontSize: 15),
-                ),
-            ],
-          );
-        }),
-      ],
+              children: [const Logo(), ...tiles('RABBLE')],
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: tiles('SCORE'),
+            ),
+          ],
+        );
+      },
     );
   }
 }

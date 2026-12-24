@@ -1,108 +1,100 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
-import 'package:overlay_support/overlay_support.dart';
-import 'package:provider/provider.dart';
-import 'package:speech_to_text/speech_to_text_provider.dart';
-
-import '../helpers/locator.dart';
-import '../screens/word_screen.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:speech_to_text/speech_to_text.dart';
 
 class SpeechToTextWidget extends StatefulWidget {
-  const SpeechToTextWidget();
+  const SpeechToTextWidget({
+    super.key,
+    required this.onStart,
+    required this.onResult,
+  });
+
+  final VoidCallback onStart;
+  final void Function(String) onResult;
 
   @override
-  _SpeechToTextState createState() => new _SpeechToTextState();
+  State<SpeechToTextWidget> createState() => _SpeechToTextWidgetState();
 }
 
-class _SpeechToTextState extends State<SpeechToTextWidget> {
-  String transcription = '';
+class _SpeechToTextWidgetState extends State<SpeechToTextWidget> {
+  final _speech = SpeechToText();
+  bool _unavailable = false;
+  double _level = 0;
 
-  String locale = "pl_PL";
+  Future<void> _start() async {
+    widget.onStart();
+    final messenger = ScaffoldMessenger.of(context);
+    var available = false;
+    try {
+      available = await _speech.initialize();
+    } on Exception catch (error) {
+      debugPrint('Speech recognition failed to start: $error');
+    }
+    if (!mounted) return;
+    setState(() => _unavailable = !available);
+    if (!available) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Rozpoznawanie mowy niedostępne, brakuje uprawnień lub jest niedostępne na urządzeniu.',
+          ),
+        ),
+      );
+      return;
+    }
+    // The plugin is a singleton, so callbacks have to be replaced each time.
+    _speech.statusListener = (_) => _update();
+    _speech.errorListener = (_) => _update();
+    await _speech.listen(
+      onResult: (result) {
+        if (mounted) widget.onResult(result.recognizedWords);
+      },
+      onSoundLevelChange: (level) {
+        _level = level;
+        _update();
+      },
+      listenOptions: SpeechListenOptions(
+        partialResults: true,
+        localeId: 'pl_PL',
+      ),
+    );
+    _update();
+  }
 
-  bool initializationAsked = false;
+  void _update() {
+    if (mounted) setState(() {});
+  }
 
-  Future<void> initSpeechState() async {
-    if (initializationAsked) return;
-    var init = await locator<SpeechToTextProvider>().initialize();
-
-    if (init)
-      locator<SpeechToTextProvider>().addListener(() {
-        var speechProvider = locator<SpeechToTextProvider>();
-        if (speechProvider.hasResults)
-          locator<GlobalKey<WordScreenState>>()
-              ?.currentState
-              ?.setWord(speechProvider.lastResult.recognizedWords);
-      });
-
-    // print( locator<SpeechToTextProvider>()
-    //     .locales
-    //     .map((e) => e.localeId)
-    //     .toList());
-    initializationAsked = true;
+  @override
+  void dispose() {
+    unawaited(_speech.cancel());
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    var speechProvider = Provider.of<SpeechToTextProvider>(context);
-    if (speechProvider.isNotListening)
-      return Padding(
-        padding: const EdgeInsets.all(12.0),
-        child: FloatingActionButton(
-          key: ValueKey("speech_to_text"),
-          heroTag: "speech_to_text",
-          child: Icon(speechProvider.isAvailable || !initializationAsked
-              ? Icons.mic
-              : Icons.mic_off),
-          onPressed: speechProvider.isAvailable || !initializationAsked
-              ? () {
-                  locator<GlobalKey<WordScreenState>>()
-                      ?.currentState
-                      ?.hideKeyboard();
-                  _startRecognition();
-                }
-              : () {
-                  toast(
-                      "Rozpoznawanie mowy niedostępne, brakuje uprawnień lub jest niedostępne na urządzeniu.");
-                },
-          backgroundColor: Colors.indigo,
-        ),
-      );
-    return Padding(
-      padding: const EdgeInsets.all(12.0),
-      child: Stack(
-        children: [
-          Container(
-            child: FloatingActionButton(
-              key: ValueKey("speech_to_text"),
-              heroTag: "speech_to_text",
-              child: Icon(
-                Icons.mic,
-                color: Colors.yellow,
-              ),
-              onPressed:
-                  speechProvider.isListening ? speechProvider.stop : null,
-              backgroundColor: Colors.indigoAccent,
-            ),
-            decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [
-              BoxShadow(
-                  color: Colors.indigo[100],
-                  blurRadius: speechProvider.lastLevel > 0
-                      ? speechProvider.lastLevel
-                      : 0,
-                  spreadRadius: speechProvider.lastLevel > 0
-                      ? speechProvider.lastLevel
-                      : 0)
-            ]),
+    final listening = _speech.isListening;
+    final glow = listening ? _level.clamp(0, 20).toDouble() : 0.0;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.indigo.shade100,
+            blurRadius: glow,
+            spreadRadius: glow,
           ),
         ],
       ),
+      child: FloatingActionButton(
+        heroTag: 'speech_to_text',
+        tooltip: 'Powiedz słowo',
+        backgroundColor: listening ? Colors.indigoAccent : Colors.indigo,
+        foregroundColor: listening ? Colors.yellow : Colors.white,
+        onPressed: listening ? _speech.stop : _start,
+        child: Icon(_unavailable ? Icons.mic_off : Icons.mic),
+      ),
     );
-  }
-
-  Future _startRecognition() async {
-    await initSpeechState();
-    locator<SpeechToTextProvider>()
-        .listen(partialResults: true, soundLevel: true);
   }
 }

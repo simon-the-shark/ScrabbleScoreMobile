@@ -1,74 +1,66 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../helpers/locator.dart';
 import '../helpers/scrabble_helper.dart';
-import '../screens/word_screen.dart';
-import 'multpliers_dialog.dart';
 
 class ScrabbleTile extends StatelessWidget {
-  ScrabbleTile({
-    this.letter,
-    this.points,
-    this.tileIndex,
+  const ScrabbleTile({
+    super.key,
+    required this.letter,
+    required this.points,
+    this.multiplier = Multiplier.none,
+    this.onTap,
     this.sideSize = 60,
-    this.textStyle,
+    this.fontSize = 18,
     this.smallFontSize = 15,
   });
+
   final String letter;
   final int points;
-  final int tileIndex;
+  final Multiplier multiplier;
+  final VoidCallback? onTap;
   final double sideSize;
+  final double fontSize;
   final double smallFontSize;
-  final TextStyle textStyle;
-
-  final wordScreenKey = locator<GlobalKey<WordScreenState>>();
 
   @override
   Widget build(BuildContext context) {
-    var multiplier =
-        (wordScreenKey?.currentState?.multipliers ?? {})[tileIndex] ??
-            Multipliers.none;
+    final style = ScrabbleHelper.textStyle;
     return GestureDetector(
-      onTap: tileIndex == null
-          ? null
-          : () {
-              wordScreenKey?.currentState?.hideKeyboard();
-              showDialog(
-                context: context,
-                child: MultipliersDialog(
-                  letter,
-                  tileIndex,
-                ),
-              );
-            },
-      child: SizedBox(
-        height: sideSize,
-        width: sideSize,
+      onTap: onTap,
+      child: SizedBox.square(
+        dimension: sideSize,
         child: Card(
           color: multiplier.color,
-          child: Stack(
-            children: <Widget>[
-              Positioned(
-                bottom: 3,
-                right: 3,
-                child: Text(points.toString(),
-                    style: ScrabbleHelper.textStyle
-                        .copyWith(fontSize: smallFontSize)),
-              ),
-              if (multiplier.type == MultipliersType.letter)
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+          // The tile has a fixed size, so has the text.
+          child: MediaQuery.withNoTextScaling(
+            child: Stack(
+              children: [
                 Positioned(
-                  bottom: 3,
-                  left: 3,
-                  child: Text("x${multiplier.value}",
-                      style: ScrabbleHelper.textStyle.copyWith(fontSize: 11)),
+                  bottom: 1,
+                  right: 3,
+                  child: Text(
+                    '$points',
+                    style: style.copyWith(fontSize: smallFontSize, height: 1.2),
+                  ),
                 ),
-              Center(
-                child: Text(letter,
-                    style: textStyle == null
-                        ? ScrabbleHelper.textStyle
-                        : textStyle),
-              ),
-            ],
+                if (multiplier.type == MultiplierType.letter)
+                  Positioned(
+                    bottom: 1,
+                    left: 3,
+                    child: Text(
+                      'x${multiplier.value}',
+                      style: style.copyWith(fontSize: 11),
+                    ),
+                  ),
+                Center(
+                  child: Text(
+                    letter,
+                    style: style.copyWith(fontSize: fontSize),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

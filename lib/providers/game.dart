@@ -1,104 +1,223 @@
-import 'package:flutter/cupertino.dart';
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 
 import '../helpers/db_helper.dart';
 import '../helpers/scrabble_helper.dart';
+import '../helpers/session_api.dart';
+import '../models/move.dart';
+import '../models/player.dart';
+import '../models/saved_game.dart';
+import '../models/session_state.dart';
 
+/// The current game. It is local until it gets shared (or joined); from then
+/// on the backend owns the state and this class only mirrors it.
 class Game with ChangeNotifier {
-  Map<int, String> _players = {1: null, 2: null, 3: null, 4: null};
-  Map<int, int> _points = {1: 0, 2: 0, 3: 0, 4: 0};
-  static const ZERO_POINTS = {1: 0, 2: 0, 3: 0, 4: 0};
-  Map<int, List<String>> finalTiles = {1: [], 2: [], 3: [], 4: []};
-  List<Map<int, int>> _moves = [];
-  int dbId;
-  Map<int, String> get clearedPlayers => Map<int, String>.from(_players)
-    ..removeWhere((key, value) => value == null);
+  Game({SessionApi? api, this.onSessionLost}) : _api = api ?? SessionApi();
 
-  List<MapEntry<int, String>> get players => clearedPlayers.entries.toList()
-    ..sort((a, b) => points[b.key].compareTo(points[a.key]));
+  final SessionApi _api;
+  final VoidCallback? onSessionLost;
 
-  Map<int, int> get points => Map<int, int>.from(_points);
+  List<String> _names = [];
+  List<int> _points = [];
+  List<Move> _moves = [];
+  bool _finished = false;
+
+  Future<int>? _rowId;
+  int? _dbId;
+
+  String? _sessionCode;
+  int _sessionVersion = 0;
+  bool _connected = false;
+  SessionConnection? _connection;
+
+  /// Ordered from the best score.
+  List<Player> get players => Player.ranking(_names, _points);
+  bool get finished => _finished;
+  int? get dbId => _dbId;
+  Move? get lastMove => _moves.lastOrNull;
+  String? get sessionCode => _sessionCode;
+  bool get isShared => _sessionCode != null;
+  bool get isConnected => _connected;
+
+  String nameOf(int player) => _names[player - 1];
 
   void startNewGame(List<String> names) {
-    _points = Map<int, int>.from(ZERO_POINTS);
-    _moves = [];
-    finalTiles = {1: [], 2: [], 3: [], 4: []};
-    for (var number in _players.keys)
-      _players[number] =
-          names[number] != "" ? names[number] : "< Gracz $number >";
-    DatabaseHelper.insertGame(_players).then((value) => dbId = value);
+    _open(
+      names: [
+        for (final (i, name) in names.indexed)
+          name.trim().isEmpty ? '< Gracz ${i + 1} >' : name.trim(),
+      ],
+      points: List.filled(names.length, 0),
+    );
+    _insertRow();
     notifyListeners();
   }
 
-  void loadGame(Map<String, Object> data) {
-    _players = {
-      1: data["player1Name"],
-      2: data["player2Name"],
-      3: data["player3Name"],
-      4: data["player4Name"],
-    };
-    _points = {
-      1: data['player1'],
-      2: data['player2'],
-      3: data['player3'],
-      4: data['player4'],
-    };
-    dbId = data['id'];
-    _moves = [];
-    finalTiles = {1: [], 2: [], 3: [], 4: []};
-    DatabaseHelper.update(dbId, {"date": DateTime.now().millisecondsSinceEpoch},
-        silent: true);
+  void loadGame(SavedGame game) {
+    _open(names: game.names, points: game.points.sublist(0, game.names.length));
+    _dbId = game.id;
+    _rowId = Future.value(game.id);
+    _sessionCode = game.sessionCode;
+    _save();
+    if (isShared) _connect();
     notifyListeners();
   }
 
-  void addPoints({int player, int points}) {
-    _points[player] += points;
-    _moves.add({player: points});
-    if (dbId != null)
-      DatabaseHelper.updatePoints(dbId, player, _points[player]);
+  /// Safe to retry with the same [move] after an error.
+  Future<void> addMove(Move move) async {
+    final code = _sessionCode;
+    if (code != null) return _apply(await _api.addMove(code, move));
+    _points[move.player - 1] += move.points;
+    _moves.add(move);
+    _save();
     notifyListeners();
   }
 
-  void substractPoints({int player, int points}) {
-    _points[player] -= points;
-    if (dbId != null)
-      DatabaseHelper.updatePoints(dbId, player, _points[player]);
+  /// Takes the [move] the user agreed to undo, as in a shared game somebody
+  /// could have added another one in the meantime.
+  Future<void> undoMove(Move move) async {
+    final code = _sessionCode;
+    if (code != null) return _apply(await _api.undoMove(code, move.id));
+    if (_moves.lastOrNull?.id != move.id) return;
+    _moves.removeLast();
+    _points[move.player - 1] -= move.points;
+    _save();
     notifyListeners();
   }
 
-  void setFinalTiles(int number, List<String> tiles) {
-    finalTiles[number] = tiles;
-  }
-
-  int finalSubstractionFactor(int number) {
-    var sum = 0;
-    for (var tile in finalTiles[number]) sum += ScrabbleHelper.LETTERS[tile];
-    return sum;
-  }
-
-  int get finalAdditionFactor {
-    var sum = 0;
-    for (var tiles in finalTiles.values)
-      for (var tile in tiles) sum += ScrabbleHelper.LETTERS[tile];
-    return sum;
-  }
-
-  void finalModifying() {
-    for (var player in players) {
-      if (finalTiles[player.key].isNotEmpty)
-        substractPoints(
-            player: player.key, points: finalSubstractionFactor(player.key));
-      else
-        addPoints(player: player.key, points: finalAdditionFactor);
+  /// [unusedTiles] are keyed by player number.
+  Future<void> finish(Map<int, List<String>> unusedTiles) async {
+    final adjustments = ScrabbleHelper.finalAdjustments([
+      for (var i = 1; i <= _names.length; i++) unusedTiles[i] ?? [],
+    ]);
+    final code = _sessionCode;
+    if (code != null) return _apply(await _api.finish(code, adjustments));
+    for (final (i, adjustment) in adjustments.indexed) {
+      _points[i] += adjustment;
     }
-    DatabaseHelper.updateFinished(dbId, _points);
-  }
-
-  void reverseLastMove() {
-    if (!canReverse) return;
-    var move = _moves.removeLast();
-    substractPoints(player: move.keys.first, points: move.values.first);
+    _finished = true;
+    _save();
     notifyListeners();
   }
 
-  bool get canReverse => _moves.isNotEmpty;
+  /// Turns the current game into a shared one.
+  Future<void> share() async {
+    final game = _rowId;
+    final state = await _api.create(_names, _points, _moves);
+    if (_rowId != game) return; // the user has switched to another game
+    _sessionCode = state.code;
+    _sessionVersion = 0;
+    _apply(state);
+    _connect();
+  }
+
+  Future<void> join(String code) async {
+    final state = await _api.get(code.trim().toUpperCase());
+    if (state.finished) {
+      throw const SessionException('Ta rozgrywka już się zakończyła.');
+    }
+    final saved = await DatabaseHelper.findBySession(state.code);
+    _open(names: state.names, points: state.points);
+    _sessionCode = state.code;
+    if (saved == null) {
+      _insertRow();
+    } else {
+      _dbId = saved.id;
+      _rowId = Future.value(saved.id);
+    }
+    _apply(state);
+    _connect();
+  }
+
+  /// Keeps playing on this phone only; others are not affected.
+  void unshare() {
+    _disconnect();
+    _sessionCode = null;
+    _save();
+    notifyListeners();
+  }
+
+  /// Call when the app comes back to the foreground.
+  void refreshConnection() => _connection?.reconnect();
+
+  /// Call when the user leaves the game.
+  void close() => _disconnect();
+
+  void _open({required List<String> names, required List<int> points}) {
+    _disconnect();
+    _names = [...names];
+    _points = [...points];
+    _moves = [];
+    _finished = false;
+    _rowId = null;
+    _dbId = null;
+    _sessionCode = null;
+    _sessionVersion = 0;
+  }
+
+  void _apply(SessionState state) {
+    // HTTP responses and socket messages may arrive out of order.
+    if (state.code != _sessionCode || state.version <= _sessionVersion) return;
+    _sessionVersion = state.version;
+    _names = state.names;
+    _points = state.points;
+    _moves = state.moves;
+    _finished = state.finished;
+    if (_finished) _disconnect();
+    _save();
+    notifyListeners();
+  }
+
+  void _connect() {
+    _disconnect();
+    _connection = SessionConnection(
+      _api,
+      _sessionCode!,
+      onState: _apply,
+      onConnected: (connected) {
+        _connected = connected;
+        notifyListeners();
+      },
+      onGone: () {
+        unshare();
+        onSessionLost?.call();
+      },
+    );
+  }
+
+  void _disconnect() {
+    _connection?.close();
+    _connection = null;
+    _connected = false;
+  }
+
+  Map<String, Object?> get _row => SavedGame.toRow(
+    names: _names,
+    points: _points,
+    finished: _finished,
+    sessionCode: _sessionCode,
+  );
+
+  void _insertRow() {
+    final rowId = _rowId = DatabaseHelper.insert(_row);
+    unawaited(
+      rowId.then((id) {
+        if (_rowId != rowId) return;
+        _dbId = id;
+        notifyListeners();
+      }),
+    );
+  }
+
+  void _save() {
+    final row = _row;
+    unawaited(_rowId?.then((id) => DatabaseHelper.update(id, row)));
+  }
+
+  @override
+  void dispose() {
+    _disconnect();
+    super.dispose();
+  }
 }

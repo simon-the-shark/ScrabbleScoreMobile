@@ -1,132 +1,89 @@
-import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../helpers/scrabble_helper.dart';
 import '../providers/scrabble_dictionary.dart';
+import 'progress_chip.dart';
 
 class DictionaryCheckWidget extends StatelessWidget {
-  DictionaryCheckWidget(this.chars, {key}) : super(key: key);
+  const DictionaryCheckWidget(this.word, {super.key});
 
-  final List<String> chars;
-
-  Future<void> launchDictionary() async {
-    final word = chars
-        .where((element) => ScrabbleHelper.LETTERS.containsKey(element))
-        .join("")
-        .toLowerCase();
-    final url = 'https://sjp.pl/$word';
-    if (await canLaunch(url))
-      await launch(url);
-    else
-      print('Could not launch $url');
-  }
+  final String word;
 
   @override
   Widget build(BuildContext context) {
-    var dictionary = Provider.of<ScrabbleDictionary>(context);
-    if (!dictionary.isReady) return const LoadingChip("Ładowanie słownika");
+    final dictionary = context.watch<ScrabbleDictionary>();
+    if (!dictionary.isReady) return const _LoadingChip('Ładowanie słownika');
     return GestureDetector(
-      onTap: launchDictionary,
-      child: FutureBuilder(
-          future: dictionary.isApproved(chars),
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting)
-              return const LoadingChip("Sprawdzanie w słowniku");
-            if (snapshot.hasError) {
-              print(snapshot.error);
-              return const ErrorChip();
-            } else if (snapshot.data)
-              return const ApprovedChip();
-            else
-              return const NotApprovedChip();
-          }),
+      onTap: () => launchUrl(
+        Uri.https('sjp.pl', '/$word'),
+        mode: LaunchMode.externalApplication,
+      ),
+      child: _Check(word, key: ValueKey((word, dictionary.source))),
     );
   }
 }
 
-class NotApprovedChip extends StatelessWidget {
-  const NotApprovedChip({
-    Key key,
-  }) : super(key: key);
+/// Asks the dictionary once per key.
+class _Check extends StatefulWidget {
+  const _Check(this.word, {super.key});
+
+  final String word;
+
+  @override
+  State<_Check> createState() => _CheckState();
+}
+
+class _CheckState extends State<_Check> {
+  late final _approved = context.read<ScrabbleDictionary>().isApproved(
+    widget.word,
+  );
 
   @override
   Widget build(BuildContext context) {
-    return Chip(
-      backgroundColor: const Color.fromRGBO(217, 83, 79, 1),
-      label: const Text(
-        "Słowo niedozwolone",
-        style: TextStyle(color: Colors.white),
-      ),
-      avatar: const Icon(
-        Icons.close,
-        color: Colors.white,
-      ),
+    return FutureBuilder(
+      future: _approved,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return const _ResultChip('Błąd słownika', Icons.warning, _red);
+        }
+        return switch (snapshot.data) {
+          null => const _LoadingChip('Sprawdzanie w słowniku'),
+          true => const _ResultChip('Słowo dozwolone', Icons.check, _green),
+          false => const _ResultChip('Słowo niedozwolone', Icons.close, _red),
+        };
+      },
     );
   }
 }
 
-class LoadingChip extends StatelessWidget {
-  const LoadingChip(this.label);
+const _red = Color.fromRGBO(217, 83, 79, 1);
+const _green = Color.fromRGBO(92, 184, 92, 1);
+
+class _LoadingChip extends StatelessWidget {
+  const _LoadingChip(this.label);
+
   final String label;
+
   @override
-  Widget build(BuildContext context) {
-    return Chip(
-      backgroundColor: const Color.fromRGBO(240, 173, 78, 1),
-      label: Text(
-        label,
-        style: TextStyle(color: Colors.white),
-      ),
-      avatar: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          const SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(
-                strokeWidth: 3.0,
-                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-              )),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      ProgressChip(label, color: const Color.fromRGBO(240, 173, 78, 1));
 }
 
-class ApprovedChip extends StatelessWidget {
-  const ApprovedChip({
-    Key key,
-  }) : super(key: key);
+class _ResultChip extends StatelessWidget {
+  const _ResultChip(this.label, this.icon, this.color);
+
+  final String label;
+  final IconData icon;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
     return Chip(
-        backgroundColor: const Color.fromRGBO(92, 184, 92, 1),
-        label: const Text(
-          "Słowo dozwolone",
-          style: TextStyle(color: Colors.white),
-        ),
-        avatar: const Icon(
-          Icons.check,
-          color: Colors.white,
-        ));
-  }
-}
-
-class ErrorChip extends StatelessWidget {
-  const ErrorChip({
-    Key key,
-  }) : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
-    return Chip(
-      backgroundColor: const Color.fromRGBO(217, 83, 79, 1),
-      label: const Text(
-        "Błąd słownika",
-        style: TextStyle(color: Colors.white),
-      ),
+      backgroundColor: color,
+      side: BorderSide.none,
+      label: Text(label, style: const TextStyle(color: Colors.white)),
+      avatar: Icon(icon, color: Colors.white),
     );
   }
 }

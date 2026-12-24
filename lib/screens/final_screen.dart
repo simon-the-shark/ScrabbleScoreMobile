@@ -1,114 +1,106 @@
-import 'package:flutter/material.dart';
-import 'package:keyboard_actions/keyboard_actions.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../helpers/scrabble_helper.dart';
 import '../providers/game.dart';
-import '../widgets/final_scrable_keyboard.dart';
+import '../widgets/dialogs.dart';
+import '../widgets/fill_scroll_view.dart';
+import '../widgets/scrabble_keyboard.dart';
 import '../widgets/user_final_input.dart';
-import 'result_screen.dart';
 
 class FinalScreen extends StatefulWidget {
-  static const routeName = "/final";
+  const FinalScreen({super.key});
+
+  static const routeName = '/final';
 
   @override
-  _FinalScreenState createState() => _FinalScreenState();
+  State<FinalScreen> createState() => _FinalScreenState();
 }
 
 class _FinalScreenState extends State<FinalScreen> {
-  final Map<int, FocusNode> fNodes = {
-    1: FocusNode(),
-    2: FocusNode(),
-    3: FocusNode(),
-    4: FocusNode()
-  };
-  final Map<int, ValueNotifier<String>> notifiers = {
-    1: ValueNotifier<String>(""),
-    2: ValueNotifier<String>(""),
-    3: ValueNotifier<String>(""),
-    4: ValueNotifier<String>(""),
-  };
-  void nextFocus() {
-    var current =
-        fNodes.entries.firstWhere((element) => element.value.hasFocus);
-    if (current == null) return;
-    current.value.unfocus();
-    var players = Provider.of<Game>(context, listen: false).players;
-    var indx = players.indexWhere((element) => element.key == current.key);
-    if (indx < players.length - 1) fNodes[players[indx + 1].key].requestFocus();
+  /// Unused tiles by player number.
+  final Map<int, List<String>> _tiles = {1: [], 2: [], 3: [], 4: []};
+
+  /// Number of the player whose tiles are being entered.
+  int? _focused;
+  bool _saving = false;
+
+  void _add(String tile) {
+    final tiles = _tiles[_focused]!;
+    if (tiles.length >= UserFinalInput.maxTiles ||
+        !ScrabbleHelper.letters.containsKey(tile)) {
+      return;
+    }
+    setState(() => tiles.add(tile));
+  }
+
+  void _focusNext() {
+    final numbers = [
+      for (final player in context.read<Game>().players) player.number,
+    ];
+    final next = numbers.indexOf(_focused!) + 1;
+    setState(() => _focused = numbers.elementAtOrNull(next));
+  }
+
+  /// The results are opened by the game screen underneath, as they show up on
+  /// every phone taking part in the game.
+  Future<void> _finish() async {
+    setState(() => _saving = true);
+    await tryGameAction(context, () => context.read<Game>().finish(_tiles));
+    if (mounted) setState(() => _saving = false);
   }
 
   @override
   Widget build(BuildContext context) {
-    final appBar = AppBar(title: const Text("Niewykorzystane płytki"));
-    var players = Provider.of<Game>(context).players;
-    return WillPopScope(
-      onWillPop: () async {
-        if (!fNodes.entries.any((element) => element.value.hasFocus))
-          return true;
-        FocusScope.of(context).unfocus();
-        return false;
+    return PopScope(
+      canPop: _focused == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) setState(() => _focused = null);
       },
       child: Scaffold(
-        appBar: appBar,
-        body: KeyboardActions(
-          config: KeyboardActionsConfig(
-            keyboardActionsPlatform: KeyboardActionsPlatform.ALL,
-            keyboardBarColor: Colors.grey[200],
-            nextFocus: false,
-            actions: [
-              for (var player in players)
-                KeyboardAction(
-                  focusNode: fNodes[player.key],
-                  displayActionBar: false,
-                  footerBuilder: (_) => FinalScrabbleKeyboard(
-                    notifier: notifiers[player.key],
-                    hideKeyboard: nextFocus,
-                  ),
-                ),
-            ],
-          ),
-          child: GestureDetector(
-            onTap: () => FocusScope.of(context).unfocus(),
-            child: SingleChildScrollView(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                    minWidth: MediaQuery.of(context).size.width,
-                    maxWidth: MediaQuery.of(context).size.width,
-                    minHeight: MediaQuery.of(context).size.height -
-                        appBar.preferredSize.height -
-                        MediaQuery.of(context).padding.top),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: <Widget>[
+        appBar: AppBar(title: const Text('Niewykorzystane płytki')),
+        body: Column(
+          children: [
+            Expanded(
+              child: GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onTap: () => setState(() => _focused = null),
+                child: FillScrollView(
+                  children: [
                     Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        for (var player in players)
+                      children: [
+                        for (final player in context.watch<Game>().players)
                           UserFinalInput(
-                            player.key,
-                            player.value,
-                            focusNode: fNodes[player.key],
-                            notifier: notifiers[player.key],
+                            player,
+                            tiles: _tiles[player.number]!,
+                            hasFocus: _focused == player.number,
+                            onTap: () =>
+                                setState(() => _focused = player.number),
                           ),
                       ],
                     ),
                     Padding(
                       padding: const EdgeInsets.all(20),
-                      child: RaisedButton(
-                        child: const Text("Zobacz wyniki"),
-                        onPressed: () {
-                          Provider.of<Game>(context, listen: false)
-                              .finalModifying();
-                          Navigator.of(context).pushNamedAndRemoveUntil(
-                              ResultScreen.routeName, (route) => route.isFirst);
-                        },
+                      child: FilledButton(
+                        onPressed: _saving ? null : _finish,
+                        child: const Text('Zobacz wyniki'),
                       ),
                     ),
                   ],
                 ),
               ),
             ),
-          ),
+            if (_focused != null)
+              ScrabbleKeyboard(
+                onLetter: _add,
+                onBlank: () => _add(' '),
+                onBackspace: () => setState(() {
+                  final tiles = _tiles[_focused]!;
+                  if (tiles.isNotEmpty) tiles.removeLast();
+                }),
+                onEnter: _focusNext,
+              ),
+          ],
         ),
       ),
     );

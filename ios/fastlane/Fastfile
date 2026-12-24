@@ -1,0 +1,75 @@
+default_platform(:ios)
+
+BUNDLE_ID = "com.scrabblescore.mobile".freeze
+
+# Discord message on a failed lane (CI only, when DISCORD_WEBHOOK_URL is set).
+error do |lane, exception|
+  if ENV["CI"] == "true" && !ENV["DISCORD_WEBHOOK_URL"].to_s.empty?
+    discord_notifier(
+      webhook_url: ENV["DISCORD_WEBHOOK_URL"],
+      title: "ScrabbleScore iOS: deploy failed",
+      description: exception.message.to_s[0..1000],
+      success: false,
+      fields: [{ name: "Lane", value: lane.to_s, inline: true }]
+    )
+  end
+end
+
+def api_key
+  return nil if ENV["APP_STORE_CONNECT_API_KEY_KEY_ID"].to_s.empty?
+
+  app_store_connect_api_key(
+    key_id: ENV["APP_STORE_CONNECT_API_KEY_KEY_ID"],
+    issuer_id: ENV["APP_STORE_CONNECT_API_KEY_ISSUER_ID"],
+    key_filepath: ENV["APP_STORE_CONNECT_API_KEY_KEY_PATH"]
+  )
+end
+
+platform :ios do
+  desc "Create the App Store certificate and profile in the match repo (once, from a Mac)"
+  lane :certificates do
+    match(readonly: false, api_key: api_key)
+  end
+
+  desc "Build and upload a TestFlight build for internal testers"
+  lane :internal do
+    setup_ci if ENV["CI"]
+    key = api_key
+    match(readonly: true, api_key: key)
+
+    # Local builds sign automatically; the App Store build uses match's profile.
+    update_code_signing_settings(
+      path: "Runner.xcodeproj",
+      targets: ["Runner"],
+      build_configurations: ["Release"],
+      use_automatic_signing: false,
+      team_id: CredentialsManager::AppfileConfig.try_fetch_value(:team_id),
+      bundle_identifier: BUNDLE_ID,
+      code_sign_identity: "Apple Distribution",
+      profile_name: ENV.fetch("sigh_#{BUNDLE_ID}_appstore_profile-name")
+    )
+
+    build_app(
+      workspace: "Runner.xcworkspace",
+      scheme: "Runner",
+      configuration: "Release",
+      export_method: "app-store"
+    )
+    # Export compliance comes from ITSAppUsesNonExemptEncryption in Info.plist.
+    # Upload only. The internal group gets every build by itself (automatic distribution in App Store Connect).
+    upload_to_testflight(
+      api_key: key,
+      skip_waiting_for_build_processing: true
+    )
+
+    if ENV["CI"] == "true" && !ENV["DISCORD_WEBHOOK_URL"].to_s.empty?
+      discord_notifier(
+        webhook_url: ENV["DISCORD_WEBHOOK_URL"],
+        title: "ScrabbleScore iOS",
+        description: "New build on TestFlight (internal testers).",
+        success: true,
+        fields: [{ name: "Version", value: ENV["APP_VERSION"] || "-", inline: true }]
+      )
+    end
+  end
+end

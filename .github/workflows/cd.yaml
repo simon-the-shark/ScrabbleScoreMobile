@@ -1,0 +1,74 @@
+name: CD
+
+# Checks every push to master. When it bumps `version:` in pubspec.yaml, ships the apps, but only once the checks have
+# passed. Each platform can also be started by hand from the Actions tab.
+
+on:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+# One deploy at a time. `queue: max` lets all the others wait their turn; by default a newer one cancels the one waiting.
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  check-version:
+    runs-on: ubuntu-latest
+    outputs:
+      bumped: ${{ steps.bump.outputs.bumped }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - name: Was the app version bumped?
+        id: bump
+        run: |
+          file=pubspec.yaml
+          version() { grep '^version:' | sed 's/version:[[:space:]]*//' | tr -d '\r\n '; }
+          prev=$(git show "HEAD^:$file" 2>/dev/null | version || true)
+          curr=$(version < "$file")
+          echo "previous: ${prev:-none}, current: $curr"
+          if [ -n "$prev" ] && [ "$curr" != "$prev" ] && [ "$(printf '%s\n%s' "$prev" "$curr" | sort -V | tail -1)" = "$curr" ]; then
+            echo "bumped=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "bumped=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  ci:
+    uses: ./.github/workflows/ci.yaml
+
+  android:
+    needs: [check-version, ci]
+    if: needs.check-version.outputs.bumped == 'true'
+    uses: ./.github/workflows/deploy_android.yaml
+    secrets: inherit
+
+  ios:
+    needs: [check-version, ci]
+    if: needs.check-version.outputs.bumped == 'true'
+    uses: ./.github/workflows/deploy_ios.yaml
+    secrets: inherit
+
+  # No free macOS runner is the usual reason for a failed deploy; cd_retry.yaml decides whether to try again.
+  # Re-running failed jobs also re-runs this one, so every attempt gets checked.
+  # A platform whose runner never came must not be asked for by name: its result here is neither "failure" nor
+  # "cancelled", though its job shows as cancelled. So: anything that should have shipped and did not succeed.
+  retry:
+    needs: [check-version, ci, android, ios]
+    if: >-
+      always() && needs.check-version.outputs.bumped == 'true' && needs.ci.result == 'success' &&
+      !(needs.android.result == 'success' && needs.ios.result == 'success')
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Ask for a retry
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run cd_retry.yaml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f run_id="$GITHUB_RUN_ID"

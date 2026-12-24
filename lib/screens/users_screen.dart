@@ -1,131 +1,101 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/game.dart';
 import '../providers/scrabble_dictionary.dart';
-import '../widgets/add_user_widget.dart';
+import '../widgets/fill_scroll_view.dart';
+import '../widgets/player_card.dart';
 import '../widgets/user_input_widget.dart';
 import 'dictionary_screen.dart';
 import 'game_menu_screen.dart';
 
 class UsersScreen extends StatefulWidget {
-  static const routeName = "/users";
+  const UsersScreen({super.key});
+
+  static const routeName = '/users';
 
   @override
-  _UsersScreenState createState() => _UsersScreenState();
+  State<UsersScreen> createState() => _UsersScreenState();
 }
 
 class _UsersScreenState extends State<UsersScreen> {
-  final List<String> values = ["", "", "", null, null];
-  final List<FocusNode> fNodes = [
-    null,
-    FocusNode(),
-    FocusNode(),
-    FocusNode(),
-    FocusNode()
+  static const _minPlayers = 2;
+  static const _maxPlayers = 4;
+
+  final _names = [
+    for (var i = 0; i < _minPlayers; i++) TextEditingController(),
   ];
 
-  void addUser(int number) => setState(() {
-        values[number] = "";
-      });
-  void deleteUser(int number) => setState(() {
-        values.removeAt(number);
-        values.add(null);
-      });
+  @override
+  void dispose() {
+    for (final controller in _names) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  void _delete(TextEditingController controller) {
+    setState(() => _names.remove(controller));
+    // Its text field still uses it until the end of this frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) => controller.dispose());
+  }
+
+  void _next({required bool chooseDictionary}) {
+    final names = [for (final controller in _names) controller.text];
+    if (chooseDictionary) {
+      Navigator.of(context)
+          .pushReplacementNamed(DictionaryScreen.routeName, arguments: names);
+    } else {
+      context.read<Game>().startNewGame(names);
+      Navigator.of(context).pushReplacementNamed(GameMenuScreen.routeName);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final nullIndex = values.indexOf(null);
-    final appBar = AppBar(title: const Text("Dodaj graczy"));
-    var provider = Provider.of<ScrabbleDictionary>(context);
+    final chooseDictionary = !context.watch<ScrabbleDictionary>().remembered;
+    final nextNumber = _names.length + 1;
     return Scaffold(
-      appBar: appBar,
+      appBar: AppBar(title: const Text('Dodaj graczy')),
       body: GestureDetector(
+        behavior: HitTestBehavior.translucent,
         onTap: () => FocusScope.of(context).unfocus(),
-        child: SingleChildScrollView(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minWidth: MediaQuery.of(context).size.width,
-              maxWidth: MediaQuery.of(context).size.width,
-              minHeight: MediaQuery.of(context).size.height -
-                  MediaQuery.of(context).padding.top -
-                  appBar.preferredSize.height,
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: <Widget>[
-                Column(
-                  children: <Widget>[
-                    UserInputWidget(
-                      1,
-                      values,
-                      null,
-                      focusNode: fNodes[1],
-                    ),
-                    UserInputWidget(
-                      2,
-                      values,
-                      null,
-                      focusNode: fNodes[2],
-                    ),
-                    if (values[3] != null)
-                      UserInputWidget(
-                        3,
-                        values,
-                        deleteUser,
-                        textController: TextEditingController(text: values[3]),
-                        focusNode: fNodes[3],
-                      ),
-                    if (values[4] != null)
-                      UserInputWidget(
-                        4,
-                        values,
-                        deleteUser,
-                        textController: TextEditingController(text: values[4]),
-                        focusNode: fNodes[4],
-                      ),
-                    if (nullIndex != -1) AddUserWidget(nullIndex, addUser),
-                    if (values[3] == null)
-                      Opacity(opacity: 0, child: AddUserWidget(1, (i) {})),
-                  ],
-                ),
-                if (!provider.remembered)
-                  Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: SizedBox(
-                      width: 150,
-                      child: RaisedButton(
-                        child: const Text("Dalej"),
-                        onPressed: () {
-                          Navigator.of(context).pushReplacementNamed(
-                            DictionaryScreen.routeName,
-                            arguments: values,
-                          );
-                        },
-                      ),
-                    ),
+        child: FillScrollView(
+          children: [
+            Column(
+              children: [
+                for (final (i, controller) in _names.indexed)
+                  UserInputWidget(
+                    i + 1,
+                    controller,
+                    key: ObjectKey(controller),
+                    onDelete: i < _minPlayers
+                        ? null
+                        : () => _delete(controller),
                   ),
-                if (provider.remembered)
-                  Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: RaisedButton(
-                      child: const Text("Rozpocznij rozgrywkę"),
-                      onPressed: provider.source != DictionarySources.local ||
-                              ScrabbleDictionary.isUnpacked
-                          ? () {
-                              Provider.of<Game>(context, listen: false)
-                                  .startNewGame(values);
-                              Navigator.of(context).pushReplacementNamed(
-                                GameMenuScreen.routeName,
-                              );
-                            }
-                          : null,
+                if (nextNumber <= _maxPlayers)
+                  PlayerCard(
+                    number: nextNumber,
+                    leading: const Icon(Icons.add),
+                    title: Text(
+                      'Dodaj ${UserInputWidget.adjectives[nextNumber]} gracza',
+                      style: const TextStyle(color: Colors.black54),
                     ),
+                    onTap: () =>
+                        setState(() => _names.add(TextEditingController())),
                   ),
-                const SizedBox(height: 1),
               ],
             ),
-          ),
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: FilledButton(
+                onPressed: () => _next(chooseDictionary: chooseDictionary),
+                child: Text(
+                  chooseDictionary ? 'Dalej' : 'Rozpocznij rozgrywkę',
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

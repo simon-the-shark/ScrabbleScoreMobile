@@ -18,7 +18,8 @@ Flutter mobile application for calculating and tracking score in Polish version 
 * Final score modification, based on unused tiles
 * Custom players name (2-4)
 * Moves reverting
-* Online or downloadable offline dictionary which automatically check whether a word is allowed in Scrabble. (See [my simple backend](https://github.com/Simon-the-Shark/ScrabbleScoreBackend) for more info)
+* Online or downloadable offline dictionary which automatically check whether a word is allowed in Scrabble. (See [backend](https://github.com/simon-the-shark/ScrabbleScoreBackend))
+* Optional shared games: everybody can enter words on their own phone, after joining with a 6-character code
 
 # Scrabble Score Mobile
 Aplikacja mobilna do liczenia punktów w grze Scrabble. Remake [mojej pierwszej konsolowej aplikacji z 2017 roku](https://github.com/Simon-the-Shark/Scrable-Score).
@@ -35,13 +36,36 @@ Aplikacja mobilna do liczenia punktów w grze Scrabble. Remake [mojej pierwszej 
 * Modyfikacja wyniku o niewykorzystane płytki
 * Dowolne nazwy graczy (od 2 do 4)
 * Cofanie ruchów
-* Słownik online lub offline do pobrania, automatycznie sprawdzający dopusczalność słów (Zobacz [mój prosty serwer](https://github.com/Simon-the-Shark/ScrabbleScoreBackend))
+* Słownik online lub offline do pobrania, automatycznie sprawdzający dopusczalność słów (Zobacz [backend](https://github.com/simon-the-shark/ScrabbleScoreBackend))
+* Opcjonalne wspólne rozgrywki: każdy może wpisywać słowa ze swojego telefonu po dołączeniu 6-znakowym kodem
 
 ## Pobieranie
 Najnowsza wersja w postaci pliku .apk aplikacji na androida jest dostępna w [sekcji releases](https://github.com/Simon-the-Shark/ScrabbleScoreMobile/releases)
 
-Możesz również samodzielnie zbudować aplikacje na ios (>10.0). 
+Możesz również samodzielnie zbudować aplikacje na ios (>=15.0). 
 
+
+## Development
+Flutter version is pinned in `.fvmrc` ([fvm](https://fvm.app)). The backend lives in [its own repository](https://github.com/simon-the-shark/ScrabbleScoreBackend).
+
+```sh
+# debug builds use a backend on http://localhost:8787 (on Android run first: adb reverse tcp:8787 tcp:8787)
+fvm flutter run
+
+# release builds use the production backend; --dart-define=API_URL=https://example.com changes it in any build
+fvm flutter build apk
+
+fvm flutter test
+```
+
+Tests of shared games need Node, a Postgres and the backend cloned into `backend/` (gitignored); otherwise they are skipped:
+
+```sh
+git clone -b update https://github.com/simon-the-shark/ScrabbleScoreBackend backend && npm ci --prefix backend
+DATABASE_URL=postgres://user:password@localhost:5432/scrabble fvm flutter test
+```
+
+See [docs/release.md](docs/release.md) for releasing the app (in Polish).
 
 ## License
 This project is licensed under the GNU Affero General Public License v3.0 - see the [LICENSE.md](LICENSE.md) file for details
