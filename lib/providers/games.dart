@@ -13,12 +13,6 @@ class Games with ChangeNotifier {
     notifyListeners();
   }
 
-  /// The last game, if it can be resumed.
-  Future<SavedGame?> fetchLastUnfinished() async {
-    final game = await DatabaseHelper.fetchLast();
-    return game == null || game.finished ? null : game;
-  }
-
   Future<void> delete(Set<int> ids) async {
     await DatabaseHelper.delete(ids.toList());
     _games = _games?.where((game) => !ids.contains(game.id)).toList();

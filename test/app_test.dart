@@ -81,5 +81,32 @@ void main() {
     await tap(find.byType(CloseButton));
     await tap(find.text('Historia'));
     expect(find.text('#1'), findsOneWidget);
+    await tap(find.byType(BackButton));
+
+    // Resuming.
+    Future<void> leaveNewGame(String name) async {
+      await tap(find.text('Nowa gra'));
+      await tester.enterText(find.byType(TextField).first, name);
+      await tap(find.text('Rozpocznij rozgrywkę'));
+      await tap(find.byType(CloseButton));
+      await tap(find.text('Wyjdź'));
+    }
+
+    final resume = find.widgetWithText(FilledButton, 'Wznów grę');
+    expect(tester.widget<FilledButton>(resume).onPressed, isNull);
+
+    // The only one opens right away.
+    await leaveNewGame('Ola');
+    await tap(resume);
+    expect(find.text('Zakończ rozgrywkę'), findsOneWidget);
+    await tap(find.byType(CloseButton));
+    await tap(find.text('Wyjdź'));
+
+    await leaveNewGame('Ela');
+    await tap(find.text('Wznów grę (2)'));
+    expect(find.textContaining('Ela 0'), findsOneWidget);
+    await tap(find.textContaining('Ola 0'));
+    expect(find.text('Zakończ rozgrywkę'), findsOneWidget);
+    expect(find.text('Ola'), findsOneWidget);
   });
 }
