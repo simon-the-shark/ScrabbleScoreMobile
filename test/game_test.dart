@@ -178,8 +178,10 @@ void main() {
         );
       });
     },
-    skip: Directory('backend/node_modules').existsSync()
+    skip:
+        Platform.environment.containsKey('DATABASE_URL') &&
+            Directory('backend/node_modules').existsSync()
         ? false
-        : 'run "npm ci" in backend/ first',
+        : 'needs DATABASE_URL and "npm ci" in backend/',
   );
 }

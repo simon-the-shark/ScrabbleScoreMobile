@@ -49,7 +49,8 @@ Możesz również samodzielnie zbudować aplikacje na ios (>=15.0).
 Flutter version is pinned in `.fvmrc` ([fvm](https://fvm.app)); the backend needs Node >= 22.18.
 
 ```sh
-# backend on http://localhost:8787
+# backend on http://localhost:8787, needs a Postgres
+export DATABASE_URL=postgres://user:password@localhost:5432/scrabble
 cd backend && npm ci && npm run dict && npm run dev
 
 # app (on Android first run: adb reverse tcp:8787 tcp:8787)
@@ -58,7 +59,7 @@ fvm flutter run
 # release builds need the address of a deployed backend
 fvm flutter build apk --dart-define=API_URL=https://example.com
 
-# tests; shared games are tested against the real backend
+# tests; with DATABASE_URL set, shared games are tested against the real backend
 fvm flutter test
 cd backend && npm test
 ```

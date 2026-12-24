@@ -28,10 +28,10 @@ const validate = <Target extends keyof ValidationTargets, Schema extends z.ZodTy
 const codeParam = validate('param', z.object({ code: codeSchema }))
 const moveParam = validate('param', z.object({ code: codeSchema, id: z.uuid() }))
 
-export function createApp({ dataDir, sessionsDb }: { dataDir: string; sessionsDb: string }) {
+export async function createApp({ dataDir, databaseUrl }: { dataDir: string; databaseUrl: string }) {
   const dictionary = openDictionary(dataDir)
   const sockets = new Map<string, Set<WSContext>>()
-  const sessions = new SessionStore(sessionsDb, (session) => {
+  const sessions = await SessionStore.open(databaseUrl, (session) => {
     const message = JSON.stringify(session)
     for (const ws of sockets.get(session.code) ?? []) ws.send(message)
   })
@@ -58,35 +58,41 @@ export function createApp({ dataDir, sessionsDb }: { dataDir: string; sessionsDb
   // Shared games. Knowing the code is all it takes to take part.
   const api = new Hono()
     .use(bodyLimit({ maxSize: 256 * 1024 }))
-    .post('/', validate('json', createSchema), (c) =>
-      c.json(sessions.create(c.req.valid('json')), 201),
+    .post('/', validate('json', createSchema), async (c) =>
+      c.json(await sessions.create(c.req.valid('json')), 201),
     )
-    .get('/:code', codeParam, (c) => c.json(sessions.get(c.req.valid('param').code)))
-    .post('/:code/moves', codeParam, validate('json', moveSchema), (c) =>
-      c.json(sessions.addMove(c.req.valid('param').code, c.req.valid('json'))),
+    .get('/:code', codeParam, async (c) => c.json(await sessions.get(c.req.valid('param').code)))
+    .post('/:code/moves', codeParam, validate('json', moveSchema), async (c) =>
+      c.json(await sessions.addMove(c.req.valid('param').code, c.req.valid('json'))),
     )
-    .delete('/:code/moves/:id', moveParam, (c) => {
+    .delete('/:code/moves/:id', moveParam, async (c) => {
       const { code, id } = c.req.valid('param')
-      return c.json(sessions.undoMove(code, id))
+      return c.json(await sessions.undoMove(code, id))
     })
-    .post('/:code/finish', codeParam, validate('json', finishSchema), (c) =>
-      c.json(sessions.finish(c.req.valid('param').code, c.req.valid('json').adjustments)),
+    .post('/:code/finish', codeParam, validate('json', finishSchema), async (c) =>
+      c.json(await sessions.finish(c.req.valid('param').code, c.req.valid('json').adjustments)),
     )
     // Server -> client only: the full state on connect and after every change.
     .get(
       '/:code/ws',
       codeParam,
       async (c, next) => {
-        sessions.get(c.req.valid('param').code) // 404 instead of an upgrade
+        await sessions.get(c.req.valid('param').code) // 404 instead of an upgrade
         await next()
       },
       upgradeWebSocket((c) => {
         const code = codeSchema.parse(c.req.param('code'))
         return {
-          onOpen(_, ws) {
+          async onOpen(_, ws) {
+            // Subscribed first, so that no change slips through while reading.
             if (!sockets.has(code)) sockets.set(code, new Set())
             sockets.get(code)!.add(ws)
-            ws.send(JSON.stringify(sessions.get(code)))
+            try {
+              ws.send(JSON.stringify(await sessions.get(code)))
+            } catch (error) {
+              console.error(error)
+              ws.close() // the app reconnects
+            }
           },
           onClose(_, ws) {
             const group = sockets.get(code)

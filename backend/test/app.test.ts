@@ -8,13 +8,17 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { after, before, test } from 'node:test'
+import postgres from 'postgres'
 import { WebSocket, WebSocketServer } from 'ws'
 import { createApp } from '../src/app.ts'
 import type { Session } from '../src/sessions.ts'
 
+const databaseUrl = process.env.DATABASE_URL
+if (!databaseUrl) throw new Error('Tests need a Postgres, set DATABASE_URL')
+
 const dataDir = mkdtempSync(join(tmpdir(), 'scrabble-'))
 let server: ReturnType<typeof serve>
-let sessions: ReturnType<typeof createApp>['sessions']
+let sessions: Awaited<ReturnType<typeof createApp>>['sessions']
 let base: string
 
 before(async () => {
@@ -22,7 +26,7 @@ before(async () => {
   db.exec("CREATE TABLE words (word CHAR(15) NOT NULL PRIMARY KEY); INSERT INTO words VALUES ('kot'), ('żółć')")
   db.close()
   writeFileSync(join(dataDir, 'sjp-20200717.zip'), 'zip!')
-  const created = createApp({ dataDir, sessionsDb: join(dataDir, 'sessions.db') })
+  const created = await createApp({ dataDir, databaseUrl })
   sessions = created.sessions
   server = serve({
     fetch: created.app.fetch,
@@ -33,8 +37,9 @@ before(async () => {
   base = `http://localhost:${(server.address() as AddressInfo).port}`
 })
 
-after(() => {
+after(async () => {
   server.close()
+  await sessions.close()
   rmSync(dataDir, { recursive: true })
 })
 
@@ -100,6 +105,7 @@ test('invalid input is rejected', async () => {
   const post = async (path: string, body: unknown) => (await request('POST', path, body)).status
   assert.equal(await post('/api/v1/sessions', { players: players.slice(1) }), 400)
   assert.equal(await post('/api/v1/sessions', { players, moves: [move(3, 1)] }), 400)
+  assert.equal(await post(`/api/v1/sessions/${code}/moves`, { ...move(1, 1), word: 'a\0' }), 400)
   assert.equal(await post(`/api/v1/sessions/${code}/moves`, move(3, 1)), 400)
   assert.equal(await post(`/api/v1/sessions/${code}/moves`, move(1, 1.5)), 400)
   assert.equal(await post(`/api/v1/sessions/${code}/finish`, { adjustments: [1, 2, 3] }), 400)
@@ -130,10 +136,22 @@ test('every connected phone gets every change', async () => {
   assert.match(String(error), /404/)
 })
 
+test('simultaneous moves are all counted', async () => {
+  const { code } = await create()
+  const path = `/api/v1/sessions/${code}`
+  await Promise.all(Array.from({ length: 20 }, () => request('POST', `${path}/moves`, move(1, 1))))
+  const { body } = await request('GET', path)
+  assert.deepEqual(scores(body), [20, 10])
+  assert.equal(body.version, 21)
+})
+
 test('abandoned sessions are pruned', async () => {
   const { code } = await create()
-  sessions.prune()
+  await sessions.prune()
   assert.equal((await request('GET', `/api/v1/sessions/${code}`)).status, 200)
-  sessions.prune(Date.now() + 31 * 24 * 60 * 60 * 1000)
+  const sql = postgres(databaseUrl)
+  await sql`UPDATE sessions SET updated_at = now() - interval '31 days' WHERE code = ${code}`
+  await sql.end()
+  await sessions.prune()
   assert.equal((await request('GET', `/api/v1/sessions/${code}`)).status, 404)
 })

@@ -1,11 +1,16 @@
 import { randomInt } from 'node:crypto'
-import { DatabaseSync } from 'node:sqlite'
+import postgres from 'postgres'
 import { z } from 'zod'
 
 // No 0/O, 1/I/L - codes are read out loud and retyped.
 const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'
 const CODE_LENGTH = 6
-const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000
+const MAX_AGE_DAYS = 30
+
+/** Without the characters jsonb cannot store. */
+const text = z
+  .string()
+  .refine((s) => s.isWellFormed() && !s.includes('\0'), { error: 'Invalid characters' })
 
 const points = z.int().min(-100_000).max(100_000)
 
@@ -20,14 +25,14 @@ export const moveSchema = z.object({
   /** 1-based, the same numbering as in the app. */
   player: z.int().min(1).max(4),
   points,
-  word: z.string().max(50).default(''),
+  word: text.max(50).default(''),
 })
 
 export const createSchema = z
   .object({
     /** `points` already include `moves`. */
     players: z
-      .array(z.object({ name: z.string().trim().min(1).max(256), points }))
+      .array(z.object({ name: text.trim().min(1).max(256), points }))
       .min(2)
       .max(4),
     moves: z.array(moveSchema).max(1000).default([]),
@@ -55,95 +60,112 @@ export class SessionError extends Error {
   }
 }
 
-/**
- * Everything here is synchronous, so in a single Node process each
- * read-modify-write is atomic.
- */
+/** Every change locks the session's row, so simultaneous moves queue up. */
 export class SessionStore {
-  readonly #db: DatabaseSync
+  readonly #sql: postgres.Sql
   readonly #onChange: (session: Session) => void
 
-  constructor(path: string, onChange: (session: Session) => void) {
+  private constructor(sql: postgres.Sql, onChange: (session: Session) => void) {
+    this.#sql = sql
     this.#onChange = onChange
-    this.#db = new DatabaseSync(path)
-    this.#db.exec(`
+  }
+
+  static async open(databaseUrl: string, onChange: (session: Session) => void) {
+    const sql = postgres(databaseUrl, { onnotice: () => {} })
+    await sql`
       CREATE TABLE IF NOT EXISTS sessions (
-        code TEXT PRIMARY KEY,
-        data TEXT NOT NULL,
-        updated_at INTEGER NOT NULL
-      )`)
+        code text PRIMARY KEY,
+        data jsonb NOT NULL,
+        updated_at timestamptz NOT NULL DEFAULT now()
+      )`
+    return new SessionStore(sql, onChange)
   }
 
-  create(input: z.infer<typeof createSchema>): Session {
-    let code: string
-    do {
-      code = Array.from({ length: CODE_LENGTH }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('')
-    } while (this.#find(code))
-    const session: Session = { ...input, code, version: 1, finished: false }
-    this.#write(session)
-    return session
+  close() {
+    return this.#sql.end({ timeout: 5 })
   }
 
-  get(code: string): Session {
-    const session = this.#find(code)
-    if (!session) throw new SessionError(404, 'Session not found')
-    return session
+  async create(input: z.infer<typeof createSchema>): Promise<Session> {
+    while (true) {
+      const code = Array.from(
+        { length: CODE_LENGTH },
+        () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)],
+      ).join('')
+      const session: Session = { ...input, code, version: 1, finished: false }
+      const inserted = await this.#sql`
+        INSERT INTO sessions (code, data) VALUES (${code}, ${this.#sql.json(session)})
+        ON CONFLICT DO NOTHING RETURNING code`
+      if (inserted.length > 0) return session
+    }
   }
 
-  addMove(code: string, move: Move): Session {
-    const session = this.get(code)
-    if (session.moves.some((m) => m.id === move.id)) return session
-    if (session.finished) throw new SessionError(409, 'Session is finished')
-    const player = session.players[move.player - 1]
-    if (!player) throw new SessionError(400, 'Unknown player')
-    player.points += move.points
-    session.moves.push(move)
-    return this.#commit(session)
+  async get(code: string): Promise<Session> {
+    const [row] = await this.#sql<{ data: Session }[]>`
+      SELECT data FROM sessions WHERE code = ${code}`
+    if (!row) throw new SessionError(404, 'Session not found')
+    return row.data
+  }
+
+  addMove(code: string, move: Move): Promise<Session> {
+    return this.#change(code, (session) => {
+      if (session.moves.some((m) => m.id === move.id)) return false
+      if (session.finished) throw new SessionError(409, 'Session is finished')
+      const player = session.players[move.player - 1]
+      if (!player) throw new SessionError(400, 'Unknown player')
+      player.points += move.points
+      session.moves.push(move)
+      return true
+    })
   }
 
   /** Only the latest move can be undone; undoing it twice is a no-op. */
-  undoMove(code: string, id: string): Session {
-    const session = this.get(code)
-    const index = session.moves.findIndex((m) => m.id === id)
-    if (index === -1) return session
-    if (session.finished) throw new SessionError(409, 'Session is finished')
-    if (index !== session.moves.length - 1) throw new SessionError(409, 'Not the latest move')
-    const move = session.moves.pop()!
-    session.players[move.player - 1]!.points -= move.points
-    return this.#commit(session)
+  undoMove(code: string, id: string): Promise<Session> {
+    return this.#change(code, (session) => {
+      const index = session.moves.findIndex((m) => m.id === id)
+      if (index === -1) return false
+      if (session.finished) throw new SessionError(409, 'Session is finished')
+      if (index !== session.moves.length - 1) throw new SessionError(409, 'Not the latest move')
+      const move = session.moves.pop()!
+      session.players[move.player - 1]!.points -= move.points
+      return true
+    })
   }
 
   /** The first finish wins, later ones just get the final state. */
-  finish(code: string, adjustments: number[]): Session {
-    const session = this.get(code)
-    if (session.finished) return session
-    if (adjustments.length !== session.players.length) {
-      throw new SessionError(400, 'One adjustment per player required')
-    }
-    session.players.forEach((player, i) => (player.points += adjustments[i]!))
-    session.finished = true
-    return this.#commit(session)
+  finish(code: string, adjustments: number[]): Promise<Session> {
+    return this.#change(code, (session) => {
+      if (session.finished) return false
+      if (adjustments.length !== session.players.length) {
+        throw new SessionError(400, 'One adjustment per player required')
+      }
+      session.players.forEach((player, i) => (player.points += adjustments[i]!))
+      session.finished = true
+      return true
+    })
   }
 
-  prune(now = Date.now()) {
-    this.#db.prepare('DELETE FROM sessions WHERE updated_at < ?').run(now - MAX_AGE_MS)
+  async prune(maxAgeDays = MAX_AGE_DAYS) {
+    await this.#sql`
+      DELETE FROM sessions WHERE updated_at < now() - make_interval(days => ${maxAgeDays})`
   }
 
-  #find(code: string): Session | undefined {
-    const row = this.#db.prepare('SELECT data FROM sessions WHERE code = ?').get(code)
-    return row && JSON.parse(row.data as string)
-  }
-
-  #commit(session: Session): Session {
-    session.version++
-    this.#write(session)
-    this.#onChange(session)
+  /** `mutate` returns whether it has changed anything. */
+  async #change(code: string, mutate: (session: Session) => boolean): Promise<Session> {
+    const { session, changed } = await this.#sql.begin(async (sql) => {
+      const [row] = await sql<{ data: Session }[]>`
+        SELECT data FROM sessions WHERE code = ${code} FOR UPDATE`
+      if (!row) throw new SessionError(404, 'Session not found')
+      const session = row.data
+      const changed = mutate(session)
+      if (changed) {
+        session.version++
+        await sql`
+          UPDATE sessions SET data = ${sql.json(session)}, updated_at = now()
+          WHERE code = ${code}`
+      }
+      return { session, changed }
+    })
+    if (changed) this.#onChange(session)
     return session
-  }
-
-  #write(session: Session) {
-    this.#db
-      .prepare('INSERT OR REPLACE INTO sessions (code, data, updated_at) VALUES (?, ?, ?)')
-      .run(session.code, JSON.stringify(session), Date.now())
   }
 }
