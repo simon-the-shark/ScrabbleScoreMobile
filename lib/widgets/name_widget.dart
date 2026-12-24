@@ -11,19 +11,25 @@ class NameWidget extends StatelessWidget {
 
   static const _logoSize = 60;
 
+  /// The logo is the first letter.
+  static const _afterLogo = 'CRABBLE';
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final tileSize = min((constraints.maxWidth - _logoSize) / 6 - 5, 50.0);
+        final tileSize = min(
+          (constraints.maxWidth - _logoSize) / _afterLogo.length - 3,
+          50.0,
+        );
         List<Widget> tiles(String text) => [
           for (final letter in text.split(''))
             ScrabbleTile(
               letter: letter,
               points: ScrabbleHelper.letters[letter]!,
               sideSize: tileSize,
-              fontSize: 16,
-              smallFontSize: 12,
+              fontSize: tileSize * 0.34,
+              smallFontSize: tileSize * 0.25,
             ),
         ];
         return Column(
@@ -31,7 +37,7 @@ class NameWidget extends StatelessWidget {
           children: [
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
-              children: [const Logo(), ...tiles('RABBLE')],
+              children: [const Logo(), ...tiles(_afterLogo)],
             ),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,

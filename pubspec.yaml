@@ -1,7 +1,7 @@
 name: scrabble_score
 description: Flutter mobile application for calculating and tracking score in Polish version of Scrabble game.
 publish_to: 'none'
-version: 1.4.1+6
+version: 1.4.2+7
 
 environment:
   sdk: ^3.14.4
