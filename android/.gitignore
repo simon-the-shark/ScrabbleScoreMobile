@@ -12,3 +12,10 @@ GeneratedPluginRegistrant.java
 key.properties
 **/*.keystore
 **/*.jks
+
+# Fastlane
+service-account-key.json
+vendor/
+.bundle/
+fastlane/report.xml
+fastlane/README.md

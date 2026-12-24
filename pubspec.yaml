@@ -5,7 +5,8 @@ version: 1.4.0+5
 
 environment:
   sdk: ^3.14.4
-  flutter: ">=3.50.4"
+  # Exact, as CI installs this version; keep in sync with .fvmrc.
+  flutter: 3.50.4
 
 dependencies:
   flutter:
@@ -33,6 +34,7 @@ dev_dependencies:
 flutter_launcher_icons:
   android: "launcher_icon"
   ios: true
+  remove_alpha_ios: true
   image_path_android: "assets/icon/android/logo.png"
   image_path_ios: "assets/icon/ios/logo.png"
 

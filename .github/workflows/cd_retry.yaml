@@ -1,0 +1,48 @@
+name: CD - retry without a runner
+
+# GitHub gives up on a job when no hosted runner picks it up within 15 minutes (macOS, mostly). Started by the last
+# job of cd.yaml; re-runs the failed jobs only when none of them ever started, so real build errors stay red.
+# A separate workflow, because a run can't be re-run while it is still in progress.
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: ID of the CD run to retry
+        required: true
+        type: string
+
+permissions:
+  actions: write
+
+env:
+  # The first try + 11 retries: about 3 hours of waiting for a runner.
+  MAX_ATTEMPTS: 12
+
+jobs:
+  retry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ inputs.run_id }}
+    steps:
+      - name: Re-run the jobs that never got a runner
+        run: |
+          run() { gh run view "$RUN_ID" --json "$1" --jq ".$1"; }
+          until [ "$(run status)" = completed ]; do sleep 5; done
+
+          # A run cancelled by hand ends as "cancelled", one without a runner as "failure".
+          conclusion=$(run conclusion)
+          attempt=$(run attempt)
+          echo "attempt $attempt: $conclusion"
+          if [ "$conclusion" != failure ]; then echo "Nothing to retry."; exit 0; fi
+          if [ "$attempt" -ge "$MAX_ATTEMPTS" ]; then echo "::warning::No runner after $attempt attempts, giving up."; exit 0; fi
+
+          never_started=$(gh run view "$RUN_ID" --json jobs --jq '
+            [.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out")]
+            | length > 0 and all(.[]; (.steps | length) == 0)')
+          if [ "$never_started" != true ]; then echo "A job failed after it started, not retrying."; exit 0; fi
+
+          gh run rerun "$RUN_ID" --failed

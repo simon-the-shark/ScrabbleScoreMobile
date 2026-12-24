@@ -804,4 +804,4 @@ packages:
     version: "3.1.4"
 sdks:
   dart: ">=3.14.4 <4.0.0"
-  flutter: ">=3.50.4"
+  flutter: "3.50.4"

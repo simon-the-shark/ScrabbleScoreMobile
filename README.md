@@ -56,15 +56,15 @@ cd backend && npm ci && npm run dict && npm run dev
 # app (on Android first run: adb reverse tcp:8787 tcp:8787)
 fvm flutter run
 
-# release builds need the address of a deployed backend
-fvm flutter build apk --dart-define=API_URL=https://example.com
+# release builds use the production backend, unless given --dart-define=API_URL=https://example.com
+fvm flutter build apk
 
 # tests; with DATABASE_URL set, shared games are tested against the real backend
 fvm flutter test
 cd backend && npm test
 ```
 
-See [backend/README.md](backend/README.md) for the API and deployment.
+See [backend/README.md](backend/README.md) for the API and deployment, and [docs/release.md](docs/release.md) for releasing the app (in Polish).
 
 ## License
 This project is licensed under the GNU Affero General Public License v3.0 - see the [LICENSE.md](LICENSE.md) file for details
