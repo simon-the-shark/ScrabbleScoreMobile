@@ -1,18 +1,14 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
+/// Teal background for the system status bar on screens without an app bar.
 class StatusBar extends StatelessWidget {
-  const StatusBar({
-    Key key,
-  }) : super(key: key);
+  const StatusBar({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      child: Container(
-        width: MediaQuery.of(context).size.width,
-        height: MediaQuery.of(context).padding.top,
-        color: Colors.teal[500],
-      ),
+    return Container(
+      height: MediaQuery.paddingOf(context).top,
+      color: Colors.teal,
     );
   }
 }

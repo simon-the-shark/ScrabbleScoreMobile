@@ -18,7 +18,8 @@ Flutter mobile application for calculating and tracking score in Polish version 
 * Final score modification, based on unused tiles
 * Custom players name (2-4)
 * Moves reverting
-* Online or downloadable offline dictionary which automatically check whether a word is allowed in Scrabble. (See [my simple backend](https://github.com/Simon-the-Shark/ScrabbleScoreBackend) for more info)
+* Online or downloadable offline dictionary which automatically check whether a word is allowed in Scrabble. (See [backend](backend))
+* Optional shared games: everybody can enter words on their own phone, after joining with a 6-character code
 
 # Scrabble Score Mobile
 Aplikacja mobilna do liczenia punktów w grze Scrabble. Remake [mojej pierwszej konsolowej aplikacji z 2017 roku](https://github.com/Simon-the-Shark/Scrable-Score).
@@ -35,13 +36,34 @@ Aplikacja mobilna do liczenia punktów w grze Scrabble. Remake [mojej pierwszej 
 * Modyfikacja wyniku o niewykorzystane płytki
 * Dowolne nazwy graczy (od 2 do 4)
 * Cofanie ruchów
-* Słownik online lub offline do pobrania, automatycznie sprawdzający dopusczalność słów (Zobacz [mój prosty serwer](https://github.com/Simon-the-Shark/ScrabbleScoreBackend))
+* Słownik online lub offline do pobrania, automatycznie sprawdzający dopusczalność słów (Zobacz [backend](backend))
+* Opcjonalne wspólne rozgrywki: każdy może wpisywać słowa ze swojego telefonu po dołączeniu 6-znakowym kodem
 
 ## Pobieranie
 Najnowsza wersja w postaci pliku .apk aplikacji na androida jest dostępna w [sekcji releases](https://github.com/Simon-the-Shark/ScrabbleScoreMobile/releases)
 
-Możesz również samodzielnie zbudować aplikacje na ios (>10.0). 
+Możesz również samodzielnie zbudować aplikacje na ios (>=15.0). 
 
+
+## Development
+Flutter version is pinned in `.fvmrc` ([fvm](https://fvm.app)); the backend needs Node >= 22.18.
+
+```sh
+# backend on http://localhost:8787
+cd backend && npm ci && npm run dict && npm run dev
+
+# app (on Android first run: adb reverse tcp:8787 tcp:8787)
+fvm flutter run
+
+# release builds need the address of a deployed backend
+fvm flutter build apk --dart-define=API_URL=https://example.com
+
+# tests; shared games are tested against the real backend
+fvm flutter test
+cd backend && npm test
+```
+
+See [backend/README.md](backend/README.md) for the API and deployment.
 
 ## License
 This project is licensed under the GNU Affero General Public License v3.0 - see the [LICENSE.md](LICENSE.md) file for details

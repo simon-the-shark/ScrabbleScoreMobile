@@ -1,71 +1,92 @@
-import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../widgets/name_widget.dart';
 import '../widgets/resume_button.dart';
+import '../widgets/session_dialog.dart';
 import '../widgets/status_bar.dart';
 import 'dictionary_screen.dart';
+import 'game_menu_screen.dart';
 import 'history_screen.dart';
 import 'users_screen.dart';
 
 class HomeScreen extends StatelessWidget {
-  static const edgeInsets =
-      const EdgeInsets.symmetric(horizontal: 30, vertical: 18);
+  const HomeScreen({super.key});
+
+  static const _padding = EdgeInsets.symmetric(horizontal: 30, vertical: 18);
+
+  Future<void> _join(BuildContext context) async {
+    final navigator = Navigator.of(context);
+    final joined = await showDialog<bool>(
+      context: context,
+      builder: (_) => const JoinGameDialog(),
+    );
+    if (joined == true) navigator.pushNamed(GameMenuScreen.routeName);
+  }
 
   @override
   Widget build(BuildContext context) {
+    void open(String routeName) => Navigator.of(context).pushNamed(routeName);
+    Widget button(String label, VoidCallback onPressed, {Color? color}) =>
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: color,
+            padding: _padding,
+          ),
+          onPressed: onPressed,
+          child: Text(label),
+        );
+
     return Scaffold(
-        body: Stack(
-      children: [
-        const StatusBar(),
-        SafeArea(
-          child: Center(
-            child: Column(
-              children: [
-                Expanded(
-                  child: const NameWidget(),
-                ),
-                Expanded(
-                  flex: 2,
-                  child: SizedBox(
-                    width: 250,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        RaisedButton(
-                          child: const Text("Nowa gra"),
-                          padding: edgeInsets,
-                          onPressed: () => Navigator.of(context)
-                              .pushNamed(UsersScreen.routeName),
+      body: Column(
+        children: [
+          const StatusBar(),
+          Expanded(
+            child: SafeArea(
+              top: false,
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(vertical: 20),
+                  child: Column(
+                    children: [
+                      const NameWidget(),
+                      const SizedBox(height: 60),
+                      SizedBox(
+                        width: 250,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: 10,
+                          children: [
+                            button(
+                              'Nowa gra',
+                              () => open(UsersScreen.routeName),
+                            ),
+                            button(
+                              'Dołącz do gry',
+                              () => _join(context),
+                              color: Colors.teal.shade800,
+                            ),
+                            const ResumeButton(padding: _padding),
+                            button(
+                              'Historia',
+                              () => open(HistoryScreen.routeName),
+                              color: Colors.deepPurple,
+                            ),
+                            button(
+                              'Ustawienia',
+                              () => open(DictionaryScreen.routeName),
+                              color: Colors.blueAccent.shade700,
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 10),
-                        const ResumeButton(),
-                        const SizedBox(height: 10),
-                        RaisedButton(
-                          color: Colors.deepPurple,
-                          padding: edgeInsets,
-                          child: const Text("Historia"),
-                          onPressed: () => Navigator.of(context)
-                              .pushNamed(HistoryScreen.routeName),
-                        ),
-                        const SizedBox(height: 10),
-                        RaisedButton(
-                          color: Colors.blueAccent[700],
-                          padding: edgeInsets,
-                          child: const Text("Ustawienia"),
-                          onPressed: () => Navigator.of(context)
-                              .pushNamed(DictionaryScreen.routeName),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
-              ],
+              ),
             ),
           ),
-        ),
-      ],
-    ));
+        ],
+      ),
+    );
   }
 }

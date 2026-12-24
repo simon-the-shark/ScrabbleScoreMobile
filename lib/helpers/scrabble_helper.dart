@@ -1,130 +1,86 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ScrabbleHelper {
-  static const DIRTY_WHITE = Color.fromRGBO(232, 228, 201, 1);
-  static const LETTERS = {
-    "A": 1,
-    "Ą": 5,
-    "B": 3,
-    "C": 2,
-    "Ć": 6,
-    "D": 2,
-    "E": 1,
-    "Ę": 5,
-    "F": 5,
-    "G": 3,
-    "H": 3,
-    "I": 1,
-    "J": 3,
-    "K": 2,
-    "L": 2,
-    "Ł": 3,
-    "M": 2,
-    "N": 1,
-    "Ń": 7,
-    "O": 1,
-    "Ó": 5,
-    "P": 2,
-    "R": 1,
-    "S": 1,
-    "Ś": 5,
-    "T": 2,
-    "U": 3,
-    "W": 1,
-    "Y": 2,
-    "Z": 1,
-    "Ź": 9,
-    "Ż": 5,
-    " ": 0,
+  static const dirtyWhite = Color.fromRGBO(232, 228, 201, 1);
+  static const letters = {
+    'A': 1, 'Ą': 5, 'B': 3, 'C': 2, 'Ć': 6, 'D': 2, 'E': 1, 'Ę': 5, //
+    'F': 5, 'G': 3, 'H': 3, 'I': 1, 'J': 3, 'K': 2, 'L': 2, 'Ł': 3,
+    'M': 2, 'N': 1, 'Ń': 7, 'O': 1, 'Ó': 5, 'P': 2, 'R': 1, 'S': 1,
+    'Ś': 5, 'T': 2, 'U': 3, 'W': 1, 'Y': 2, 'Z': 1, 'Ź': 9, 'Ż': 5,
+    ' ': 0,
   };
-  static final darkGreen = Colors.green[900];
+  static const playerColors = {
+    1: Colors.green,
+    2: Colors.orange,
+    3: Colors.blue,
+    4: Colors.pink,
+  };
+  static final darkGreen = Colors.green.shade900;
   static final textStyle = TextStyle(
     fontSize: 18,
     fontWeight: FontWeight.bold,
     color: darkGreen,
   );
 
+  /// In [word] a blank is written as three elements: "(", letter, ")".
   static int calculateScoreWithLetterMultipliers(
-      List<String> word, Map<int, Multipliers> multipliers) {
+    List<String> word,
+    Map<int, Multiplier> multipliers,
+  ) {
     var score = 0;
     for (var i = 0; i < word.length; i++) {
-      var char = word[i];
-      if (i == 0 || word[i - 1] != "(") {
-        var points = LETTERS[char];
-        if (points != null) if ((multipliers[i]?.type ??
-                MultipliersType.none) ==
-            MultipliersType.letter)
-          score += points * multipliers[i].value;
-        else
-          score += points;
-      }
+      if (i > 0 && word[i - 1] == '(') continue;
+      final multiplier = multipliers[i] ?? Multiplier.none;
+      final factor = multiplier.type == MultiplierType.letter
+          ? multiplier.value
+          : 1;
+      score += (letters[word[i]] ?? 0) * factor;
     }
     return score;
   }
+
+  /// [word] as it should be looked up in a dictionary.
+  static String plainWord(List<String> word) =>
+      word.where(letters.containsKey).join().toLowerCase();
+
+  /// Everybody loses the value of their unused tiles, and whoever has none
+  /// left gains the value of all the others'.
+  static List<int> finalAdjustments(List<List<String>> unusedTiles) {
+    final values = [
+      for (final tiles in unusedTiles)
+        tiles.fold(0, (sum, tile) => sum + (letters[tile] ?? 0)),
+    ];
+    final total = values.fold(0, (sum, value) => sum + value);
+    return [
+      for (var i = 0; i < unusedTiles.length; i++)
+        unusedTiles[i].isEmpty ? total : -values[i],
+    ];
+  }
 }
 
-enum Multipliers { none, x2Letter, x3Letter, x2Word, x3Word }
-enum MultipliersType { letter, word, none }
+enum MultiplierType { letter, word, none }
 
-extension MultipliersExtension on Multipliers {
-  String get name {
-    switch (this) {
-      case Multipliers.x2Letter:
-        return 'Podwójna premia literowa';
-      case Multipliers.x3Letter:
-        return 'Potrójna premia literowa';
-      case Multipliers.x2Word:
-        return 'Podwójna premia słowna';
-      case Multipliers.x3Word:
-        return 'Potrójna premia słowna';
-      default:
-        return "Brak premii";
-    }
-  }
+enum Multiplier {
+  none('Brak premii', 1, MultiplierType.none, ScrabbleHelper.dirtyWhite),
+  x2Letter(
+    'Podwójna premia literowa',
+    2,
+    MultiplierType.letter,
+    Color(0xFF90CAF9),
+  ),
+  x3Letter(
+    'Potrójna premia literowa',
+    3,
+    MultiplierType.letter,
+    Color(0xFF42A5F5),
+  ),
+  x2Word('Podwójna premia słowna', 2, MultiplierType.word, Color(0xFFFFCDD2)),
+  x3Word('Potrójna premia słowna', 3, MultiplierType.word, Color(0xFFE57373));
 
-  int get value {
-    switch (this) {
-      case Multipliers.x2Letter:
-        return 2;
-      case Multipliers.x2Word:
-        return 2;
-      case Multipliers.x3Letter:
-        return 3;
-      case Multipliers.x3Word:
-        return 3;
-      default:
-        return 1;
-    }
-  }
+  const Multiplier(this.label, this.value, this.type, this.color);
 
-  Color get color {
-    switch (this) {
-      case Multipliers.x2Letter:
-        return Colors.blue[200];
-      case Multipliers.x3Letter:
-        return Colors.blue[400];
-      case Multipliers.x2Word:
-        return Colors.red[100];
-      case Multipliers.x3Word:
-        return Colors.red[300];
-      default:
-        return ScrabbleHelper.DIRTY_WHITE;
-    }
-  }
-
-  MultipliersType get type {
-    switch (this) {
-      case Multipliers.x2Letter:
-        return MultipliersType.letter;
-      case Multipliers.x3Letter:
-        return MultipliersType.letter;
-      case Multipliers.x2Word:
-        return MultipliersType.word;
-      case Multipliers.x3Word:
-        return MultipliersType.word;
-      default:
-        return MultipliersType.none;
-    }
-  }
+  final String label;
+  final int value;
+  final MultiplierType type;
+  final Color color;
 }

@@ -1,144 +1,133 @@
-import 'package:flutter/material.dart';
-import 'package:keyboard_actions/keyboard_custom.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../helpers/locator.dart';
 import '../helpers/scrabble_helper.dart';
-import 'blank_lock_button.dart';
 import 'keyboard_button.dart';
 
-enum SpecialKeyboardButton { backspace, blankLock, enter }
+/// On-screen keyboard with Polish letters under a long press.
+class ScrabbleKeyboard extends StatelessWidget {
+  const ScrabbleKeyboard({
+    super.key,
+    required this.onLetter,
+    required this.onBackspace,
+    required this.onBlank,
+    required this.onEnter,
+    this.blankActive = false,
+  });
 
-class ScrabbleKeyboard extends StatelessWidget
-    with KeyboardCustomPanelMixin<String>
-    implements PreferredSizeWidget {
-  final ValueNotifier<String> notifier;
-  static const double _kKeyboardHeight = 200;
+  final void Function(String) onLetter;
+  final VoidCallback onBackspace;
+  final VoidCallback onBlank;
+  final VoidCallback onEnter;
+  final bool blankActive;
 
-  ScrabbleKeyboard(
-      {Key key, this.notifier, this.hideKeyboard, this.blankLock = true})
-      : super(key: key);
-  final Function hideKeyboard;
-  final bool blankLock;
-  static const ROWS = const [
-    ["Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"],
-    [
-      "A",
-      "S",
-      "D",
-      "F",
-      "G",
-      "H",
-      "J",
-      "K",
-      "L",
-      SpecialKeyboardButton.backspace
-    ],
-    [
-      SpecialKeyboardButton.blankLock,
-      "Z",
-      "X",
-      "C",
-      "V",
-      "B",
-      "N",
-      "M",
-      SpecialKeyboardButton.enter
-    ],
-  ];
-
-  static const SPECIAL_LETTERS = const {
-    "E": "Ę",
-    "O": "Ó",
-    "A": "Ą",
-    "S": "Ś",
-    "L": "Ł",
-    "Z": "Ż",
-    "X": "Ź",
-    "N": "Ń",
-    "C": "Ć",
+  static const _height = 200.0;
+  static const _rows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
+  static const _specialLetters = {
+    'E': 'Ę',
+    'O': 'Ó',
+    'A': 'Ą',
+    'S': 'Ś',
+    'L': 'Ł',
+    'Z': 'Ż',
+    'X': 'Ź',
+    'N': 'Ń',
+    'C': 'Ć',
   };
 
-  @override
-  void updateValue(String value) {
-    super.updateValue("");
-    super.updateValue(value);
-  }
-
-  Widget buildBackspace(double width, double height) => KeyboardButton(
-        width,
-        height,
-        onPressed: () => updateValue(null),
-        child: Icon(
-          Icons.backspace,
-          color: ScrabbleHelper.darkGreen,
-        ),
-      );
-
-  Widget buildEnter(width, height, {context}) => KeyboardButton(
-        width,
-        height,
-        onPressed: hideKeyboard,
-        child: Icon(
-          Icons.subdirectory_arrow_left,
-          color: ScrabbleHelper.darkGreen,
-        ),
-      );
-
-  @override
-  Widget build(BuildContext context) {
-    final rows = ROWS.length;
-    final double screenWidth = MediaQuery.of(context).size.width;
-    final int rowCount = ROWS[0].length;
-    final double itemWidth = (screenWidth / rowCount);
-    final double itemHeight = (_kKeyboardHeight / rows);
-    final int lastRowSpecialCount = 2;
-    final int lastRowCount = ROWS[2].length - lastRowSpecialCount;
-    final double lastRowSpecialItemWidth =
-        (screenWidth - (lastRowCount * itemWidth)) / lastRowSpecialCount;
-    final specialButtons = {
-      SpecialKeyboardButton.backspace: buildBackspace(itemWidth, itemHeight),
-      SpecialKeyboardButton.blankLock: blankLock
-          ? BlankLockButton(lastRowSpecialItemWidth, itemHeight, updateValue,
-              key: newBlankLockKey())
-          : KeyboardButton(
-              lastRowSpecialItemWidth,
-              itemHeight,
-              onPressed: () => updateValue(" "),
-              child: RotationTransition(
-                turns: AlwaysStoppedAnimation(-15 / 360),
-                child: Icon(Icons.check_box_outline_blank),
+  Widget _letter(String letter) {
+    final special = _specialLetters[letter];
+    return Expanded(
+      flex: 2,
+      child: KeyboardButton(
+        onPressed: () => onLetter(letter),
+        onLongPress: special == null ? null : () => onLetter(special),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            if (special != null)
+              Positioned(
+                top: 1,
+                right: 3,
+                child: Text(
+                  special,
+                  style: TextStyle(color: Colors.green.shade700, fontSize: 12),
+                ),
               ),
-            ),
-      SpecialKeyboardButton.enter:
-          buildEnter(itemWidth, itemHeight, context: context),
-    };
-    return ConstrainedBox(
-      constraints: BoxConstraints(maxHeight: _kKeyboardHeight),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          for (var row in ROWS)
-            Flexible(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: row.map((button) {
-                  if (button is String)
-                    return KeyboardButton(
-                      itemWidth,
-                      itemHeight,
-                      update: updateValue,
-                      letter: button,
-                    );
-                  else
-                    return specialButtons[button];
-                }).toList(),
-              ),
-            )
-        ],
+            Center(child: Text(letter, style: ScrabbleHelper.textStyle)),
+          ],
+        ),
       ),
     );
   }
 
   @override
-  Size get preferredSize => Size.fromHeight(_kKeyboardHeight);
+  Widget build(BuildContext context) {
+    final [first, second, third] = [
+      for (final row in _rows) row.split('').map(_letter),
+    ];
+    return Material(
+      color: Colors.grey.shade200,
+      child: SafeArea(
+        top: false,
+        child: MediaQuery.withNoTextScaling(
+          child: SizedBox(
+            height: _height,
+            child: Column(
+              children: [
+                for (final row in [
+                  [...first],
+                  [
+                    ...second,
+                    Expanded(
+                      flex: 2,
+                      child: KeyboardButton(
+                        onPressed: onBackspace,
+                        child: const Icon(
+                          Icons.backspace,
+                          semanticLabel: 'Usuń',
+                        ),
+                      ),
+                    ),
+                  ],
+                  [
+                    Expanded(
+                      flex: 3,
+                      child: KeyboardButton(
+                        active: blankActive,
+                        onPressed: onBlank,
+                        child: const RotationTransition(
+                          turns: AlwaysStoppedAnimation(-15 / 360),
+                          child: Icon(
+                            Icons.check_box_outline_blank,
+                            semanticLabel: 'Blank',
+                          ),
+                        ),
+                      ),
+                    ),
+                    ...third,
+                    Expanded(
+                      flex: 3,
+                      child: KeyboardButton(
+                        onPressed: onEnter,
+                        child: const Icon(
+                          Icons.subdirectory_arrow_left,
+                          semanticLabel: 'Gotowe',
+                        ),
+                      ),
+                    ),
+                  ],
+                ])
+                  Expanded(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: row,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

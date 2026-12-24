@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../helpers/scrabble_helper.dart';
+import '../models/saved_game.dart';
 import '../providers/games.dart';
 import '../widgets/my_custom_icons_icons.dart';
 import '../widgets/podium_box.dart';
@@ -10,176 +11,141 @@ import 'game_menu_screen.dart';
 import 'result_screen.dart';
 
 class HistoryScreen extends StatefulWidget {
-  static const routeName = "/history";
+  const HistoryScreen({super.key});
+
+  static const routeName = '/history';
 
   @override
-  _HistoryScreenState createState() => _HistoryScreenState();
+  State<HistoryScreen> createState() => _HistoryScreenState();
 }
 
 class _HistoryScreenState extends State<HistoryScreen> {
-  List<int> selected = [];
-  Games gameRef;
-  Widget buildBody() {
-    var provider = Provider.of<Games>(context);
-    if (provider.games.isEmpty)
-      return Center(
-          child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Text(
-          "Twoje rozgrywki będą widoczne tutaj!",
-          softWrap: true,
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.headline4,
-        ),
-      ));
-    return SingleChildScrollView(
-      child: Column(
-        children: [
-          for (var game in provider.games)
-            Card(
-              margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              color: selected.contains(game["id"])
-                  ? Theme.of(context).primaryColorLight
-                  : ScrabbleHelper.DIRTY_WHITE,
-              child: ListTile(
-                onTap: selected.isEmpty
-                    ? game['finished'] == 1
-                        ? () {
-                            setState(() {
-                              selected.clear();
-                            });
-                            Navigator.of(context).pushNamed(
-                                ResultScreen.routeName,
-                                arguments: game);
-                          }
-                        : () {
-                            setState(() {
-                              selected.clear();
-                            });
-                            Navigator.of(context).pushNamed(
-                                GameMenuScreen.routeName,
-                                arguments: game);
-                          }
-                    : () {
-                        setState(() {
-                          if (!selected.contains(game["id"]))
-                            selected.add(game["id"]);
-                          else
-                            selected.remove(game["id"]);
-                        });
-                      },
-                onLongPress: () {
-                  setState(() {
-                    if (!selected.contains(game["id"]))
-                      selected.add(game["id"]);
-                    else
-                      selected.remove(game["id"]);
-                  });
-                },
-                leading: Container(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(width: 1, color: Colors.black54),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(15),
-                    child: FittedBox(
-                      child: Text(
-                        "#" +
-                            game['id']
-                                .toString()
-                                .padLeft(provider.padding, "0"),
-                        style: const TextStyle(
-                            fontWeight: FontWeight.bold, color: Colors.black54),
-                      ),
-                    ),
-                  ),
-                ),
-                title: Text(
-                  DateFormat.yMMMd("pl_PL").format(
-                    DateTime.fromMillisecondsSinceEpoch(
-                      game["date"],
-                    ),
-                  ),
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-                trailing: game['finished'] == 1
-                    ? Icon(
-                        MyCustomIcons.trophy,
-                        color: PodiumBox.placeColors[1],
-                        size: 40,
-                      )
-                    : const Icon(
-                        Icons.play_circle_outline,
-                        color: Colors.purple,
-                        size: 40,
-                      ),
+  /// Ids of games selected to be deleted.
+  Set<int> _selected = {};
+  late final Future<void> _fetched;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetched = context.read<Games>().fetch();
+  }
+
+  void _toggle(int id) => setState(() {
+    if (!_selected.remove(id)) _selected.add(id);
+  });
+
+  Future<void> _delete() async {
+    await context.read<Games>().delete(_selected);
+    if (mounted) setState(() => _selected = {});
+  }
+
+  void _open(SavedGame game) => Navigator.of(context).pushNamed(
+    game.finished ? ResultScreen.routeName : GameMenuScreen.routeName,
+    arguments: game,
+  );
+
+  Widget _buildGame(SavedGame game, int idLength) {
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      clipBehavior: Clip.antiAlias,
+      color: _selected.contains(game.id)
+          ? Colors.teal.shade100
+          : ScrabbleHelper.dirtyWhite,
+      child: ListTile(
+        onTap: () => _selected.isEmpty ? _open(game) : _toggle(game.id),
+        onLongPress: () => _toggle(game.id),
+        leading: Container(
+          width: 48,
+          height: 48,
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: Colors.black54),
+          ),
+          child: FittedBox(
+            child: Text(
+              '#${'${game.id}'.padLeft(idLength, '0')}',
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                color: Colors.black54,
               ),
             ),
-        ],
+          ),
+        ),
+        title: Text(
+          DateFormat.yMMMd('pl_PL').format(game.date),
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
+        trailing: game.finished
+            ? const Icon(MyCustomIcons.trophy, color: PodiumBox.gold, size: 40)
+            : const Icon(
+                Icons.play_circle_outline,
+                color: Colors.purple,
+                size: 40,
+              ),
       ),
     );
   }
 
-  @override
-  void didChangeDependencies() {
-    gameRef = Provider.of<Games>(context, listen: false);
-    super.didChangeDependencies();
-  }
-
-  @override
-  void dispose() {
-    Future.delayed(Duration.zero, gameRef?.clearGames);
-    super.dispose();
+  Widget _buildList(List<SavedGame> games) {
+    final theme = Theme.of(context);
+    if (games.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Text(
+            'Twoje rozgrywki będą widoczne tutaj!',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.headlineMedium,
+          ),
+        ),
+      );
+    }
+    final idLength = games
+        .map((game) => '${game.id}'.length)
+        .reduce((a, b) => a > b ? a : b);
+    return ListView(
+      children: [for (final game in games) _buildGame(game, idLength)],
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Historia rozgrywek"),
-        leading: selected.isNotEmpty
-            ? IconButton(
-                icon: Icon(Icons.close),
-                onPressed: () {
-                  setState(() {
-                    selected = [];
-                  });
-                },
-              )
-            : null,
+        title: const Text('Historia rozgrywek'),
+        leading: _selected.isEmpty
+            ? null
+            : IconButton(
+                icon: const Icon(Icons.close),
+                onPressed: () => setState(() => _selected = {}),
+              ),
         actions: [
-          if (selected.isNotEmpty)
+          if (_selected.isNotEmpty)
             IconButton(
-              icon: Icon(Icons.delete),
-              onPressed: () => Provider.of<Games>(context, listen: false)
-                  .delete(selected)
-                  .then((value) => setState(() {
-                        selected = [];
-                      })),
+              icon: const Icon(Icons.delete),
+              tooltip: 'Usuń',
+              onPressed: _delete,
             ),
         ],
       ),
-      body: !Provider.of<Games>(context).isReady
-          ? FutureBuilder(
-              future: Provider.of<Games>(context, listen: false).fetch(),
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting)
-                  return const Center(child: CircularProgressIndicator());
-                print(snapshot.error);
-                if (snapshot.hasError)
-                  return Center(
-                    child: FittedBox(
-                      child: Text(
-                        "Błąd wczytywania historii",
-                        style: TextStyle(color: Theme.of(context).errorColor),
-                      ),
-                    ),
-                  );
-                return buildBody();
-              },
-            )
-          : buildBody(),
+      body: FutureBuilder(
+        future: _fetched,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return Center(
+              child: Text(
+                'Błąd wczytywania historii',
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            );
+          }
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          return _buildList(context.watch<Games>().games ?? []);
+        },
+      ),
     );
   }
 }

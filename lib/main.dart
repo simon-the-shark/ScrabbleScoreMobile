@@ -1,9 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:overlay_support/overlay_support.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import 'helpers/locator.dart';
+import 'helpers/db_helper.dart';
 import 'providers/game.dart';
 import 'providers/games.dart';
 import 'providers/scrabble_dictionary.dart';
@@ -14,53 +13,115 @@ import 'screens/history_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/result_screen.dart';
 import 'screens/users_screen.dart';
-import 'widgets/game_pop_scope.dart';
+import 'widgets/progress_chip.dart';
 
-void main() {
-  // SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
-  //   statusBarColor: Colors.teal[700], // status bar color
-  // ));
-  initializeDateFormatting("pl_PL");
-  setupLocator();
-  runApp(MyApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await initializeDateFormatting('pl_PL');
+  runApp(const MyApp());
 }
 
+final _messengerKey = GlobalKey<ScaffoldMessengerState>();
+
 class MyApp extends StatelessWidget {
-  // This widget is the root of your application.
+  const MyApp({super.key});
+
+  static ThemeData _theme() {
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(13),
+    );
+    return ThemeData(
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: Colors.teal,
+        primary: Colors.teal,
+        surface: Colors.grey.shade50,
+      ),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Colors.teal,
+        foregroundColor: Colors.white,
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 13),
+          shape: shape,
+        ),
+      ),
+      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+        backgroundColor: Colors.teal,
+        foregroundColor: Colors.white,
+        shape: CircleBorder(),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => Game()),
-        ChangeNotifierProvider.value(value: locator<ScrabbleDictionary>()),
-        ChangeNotifierProvider(create: (_) => Games()),
-      ],
-      child: OverlaySupport(
-        child: MaterialApp(
-          title: 'ScrabbleScore Mobile',
-          theme: ThemeData(
-            primarySwatch: Colors.teal,
-            visualDensity: VisualDensity.adaptivePlatformDensity,
-            buttonTheme: ButtonThemeData(
-              padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 13),
-              materialTapTargetSize: MaterialTapTargetSize.padded,
-              buttonColor: Colors.teal,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(13),
+        ChangeNotifierProvider(
+          create: (_) => Game(
+            onSessionLost: () => _messengerKey.currentState?.showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'Wspólna rozgrywka wygasła. Grasz dalej tylko na tym telefonie.',
+                ),
               ),
-              textTheme: ButtonTextTheme.primary,
             ),
           ),
-          home: HomeScreen(),
-          routes: {
-            UsersScreen.routeName: (context) => UsersScreen(),
-            GameMenuScreen.routeName: (context) =>
-                GamePopScope(child: GameMenuScreen()),
-            FinalScreen.routeName: (context) => FinalScreen(),
-            ResultScreen.routeName: (context) => ResultScreen(),
-            HistoryScreen.routeName: (context) => HistoryScreen(),
-            DictionaryScreen.routeName: (context) => DictionaryScreen(),
-          },
+        ),
+        ChangeNotifierProvider(create: (_) => ScrabbleDictionary()),
+        ChangeNotifierProvider(create: (_) => Games()),
+      ],
+      child: MaterialApp(
+        title: 'ScrabbleScore Mobile',
+        scaffoldMessengerKey: _messengerKey,
+        theme: _theme(),
+        locale: const Locale('pl'),
+        supportedLocales: const [Locale('pl')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        builder: (context, child) => Stack(
+          children: [
+            child!,
+            ValueListenableBuilder(
+              valueListenable: DatabaseHelper.saving,
+              builder: (context, saving, _) =>
+                  saving ? const _SavingChip() : const SizedBox.shrink(),
+            ),
+          ],
+        ),
+        home: const HomeScreen(),
+        routes: {
+          UsersScreen.routeName: (_) => const UsersScreen(),
+          GameMenuScreen.routeName: (_) => const GameMenuScreen(),
+          FinalScreen.routeName: (_) => const FinalScreen(),
+          ResultScreen.routeName: (_) => const ResultScreen(),
+          HistoryScreen.routeName: (_) => const HistoryScreen(),
+          DictionaryScreen.routeName: (_) => const DictionaryScreen(),
+        },
+      ),
+    );
+  }
+}
+
+class _SavingChip extends StatelessWidget {
+  const _SavingChip();
+
+  @override
+  Widget build(BuildContext context) {
+    return const IgnorePointer(
+      child: SafeArea(
+        child: Align(
+          alignment: Alignment.topRight,
+          child: Padding(
+            padding: EdgeInsets.only(top: 60, right: 10),
+            child: Material(
+              color: Colors.transparent,
+              child: ProgressChip(
+                'Zapisywanie',
+                color: Color.fromRGBO(108, 117, 125, 1),
+              ),
+            ),
+          ),
         ),
       ),
     );
