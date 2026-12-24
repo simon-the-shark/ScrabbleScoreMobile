@@ -1,5 +1,6 @@
-/// Address of the backend (see `backend/`): production in release builds, a
-/// local one otherwise. Override with `--dart-define=API_URL=https://...`.
+/// Address of the backend (the ScrabbleScoreBackend repository): production in
+/// release builds, a local one otherwise. Override with
+/// `--dart-define=API_URL=https://...`.
 const apiUrl = String.fromEnvironment(
   'API_URL',
   defaultValue: bool.fromEnvironment('dart.vm.product')

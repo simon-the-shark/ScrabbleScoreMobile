@@ -182,6 +182,6 @@ void main() {
         Platform.environment.containsKey('DATABASE_URL') &&
             Directory('backend/node_modules').existsSync()
         ? false
-        : 'needs DATABASE_URL and "npm ci" in backend/',
+        : 'needs DATABASE_URL and the backend, see README.md',
   );
 }

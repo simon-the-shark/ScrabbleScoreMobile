@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   test:
-    name: App and backend (format, analyze, tests)
+    name: Format, analyze, tests
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
@@ -25,6 +25,13 @@ jobs:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
     steps:
       - uses: actions/checkout@v7
+
+      # Shared games are tested against the real backend, hence Node and Postgres.
+      - uses: actions/checkout@v7
+        with:
+          repository: simon-the-shark/ScrabbleScoreBackend
+          ref: update # change to master once the rewrite is merged there
+          path: backend
 
       - uses: actions/setup-node@v6
         with:
@@ -42,14 +49,6 @@ jobs:
         working-directory: backend
         run: npm ci
 
-      - name: Backend types
-        working-directory: backend
-        run: npm run typecheck
-
-      - name: Backend tests
-        working-directory: backend
-        run: npm test
-
       - name: Install app dependencies
         run: flutter pub get --enforce-lockfile
 
@@ -59,6 +58,5 @@ jobs:
       - name: Analyze
         run: flutter analyze
 
-      # Shared games are tested against the real backend, hence Node and Postgres.
-      - name: App tests
+      - name: Tests
         run: flutter test
