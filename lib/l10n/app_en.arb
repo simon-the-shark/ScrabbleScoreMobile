@@ -1,0 +1,174 @@
+{
+  "@@locale": "en",
+  "newGame": "New game",
+  "joinGame": "Join a game",
+  "resumeGame": "Resume game",
+  "resumeGameCount": "Resume game ({count})",
+  "@resumeGameCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "unfinishedGames": "Unfinished games",
+  "sharedGame": "shared game",
+  "history": "History",
+  "settings": "Settings",
+  "saving": "Saving",
+  "cancel": "Cancel",
+  "delete": "Delete",
+  "done": "Done",
+  "yes": "Yes",
+  "no": "No",
+  "addPlayers": "Add players",
+  "addPlayer": "Add a player",
+  "playerNameLabel": "Player {number}'s name",
+  "@playerNameLabel": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "defaultPlayerName": "< Player {number} >",
+  "@defaultPlayerName": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "next": "Next",
+  "startGame": "Start the game",
+  "gameLanguage": "Game language",
+  "chooseGameLanguage": "Which language do you play in?",
+  "appLanguage": "App language",
+  "systemLanguage": "Same as the phone",
+  "dictionary": "Dictionary",
+  "dictionarySource": "Dictionary source",
+  "chooseDictionary": "Choose the dictionary used to check your words",
+  "dictionaryOnline": "Online dictionary",
+  "dictionaryDownloaded": "Downloaded offline dictionary",
+  "dictionaryDownload": "Download an offline dictionary",
+  "dictionaryOff": "No dictionary",
+  "notSureWhich": "Not sure which one to choose?",
+  "learnMore": "Learn more",
+  "rememberChoice": "Remember my choice",
+  "changeLater": "You can change it later in the settings",
+  "dictionaryInfo": "The dictionary is optional and tells you whether a word is on the list. A downloaded one is the fastest and works without the internet. If you cannot download it, use the online one, which checks each word over the internet.",
+  "dictionaryUnofficial": "It is not an official tournament list, so the players have the final say.",
+  "dictionaryCredits": "Word source: {source}. License: {license}.",
+  "@dictionaryCredits": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "license": {
+        "type": "String"
+      }
+    }
+  },
+  "openSourcePage": "Open the source page",
+  "downloadTitle": "Dictionary download",
+  "download": "Download",
+  "downloading": "Downloading",
+  "unpacking": "Unpacking",
+  "downloadWarning": "If you close the app, the download will have to start over",
+  "downloadFailed": "The dictionary could not be downloaded. Check your connection and free space.",
+  "downloadSize": "To download: ",
+  "unpackedSize": "After unpacking: ~",
+  "requiredSpace": "Free space needed: ~",
+  "gameTitle": "Game #{id}",
+  "@gameTitle": {
+    "placeholders": {
+      "id": {
+        "type": "int"
+      }
+    }
+  },
+  "leaveTitle": "Leave the game?",
+  "leaveContent": "Do you want to leave? You can resume the game later.",
+  "leave": "Leave",
+  "keepPlaying": "Keep playing!",
+  "undoTitle": "Undo a move",
+  "undoContent": "Do you want to undo the last move?",
+  "undo": "Undo",
+  "undoMove": "Undo the move",
+  "pickPlayer": "Choose a player to add points",
+  "lastMove": "Last move: {move}",
+  "@lastMove": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      }
+    }
+  },
+  "finishGame": "Finish the game",
+  "unusedTiles": "Unused tiles",
+  "enterUnusedTiles": "Enter unused tiles",
+  "showResults": "Show the results",
+  "results": "Results",
+  "historyTitle": "Game history",
+  "historyEmpty": "Your games will show up here!",
+  "historyError": "The history could not be loaded",
+  "points": "Points: {points}",
+  "@points": {
+    "placeholders": {
+      "points": {
+        "type": "String"
+      }
+    }
+  },
+  "bonusTitle": "+50 bonus",
+  "bonusContent": "Do you want to add 50 points for playing all the tiles from the rack in one turn?",
+  "enterWord": "Enter the word",
+  "tapTile": "Tap a tile to add a bonus",
+  "addWord": "Add the word",
+  "keyboard": "Keyboard",
+  "blank": "Blank",
+  "multiplierTitle": "Bonus under the tile {letter}",
+  "@multiplierTitle": {
+    "placeholders": {
+      "letter": {
+        "type": "String"
+      }
+    }
+  },
+  "multiplierNone": "No bonus",
+  "doubleLetter": "Double letter score",
+  "tripleLetter": "Triple letter score",
+  "doubleWord": "Double word score",
+  "tripleWord": "Triple word score",
+  "dictionaryLoading": "Loading the dictionary",
+  "dictionaryChecking": "Checking the dictionary",
+  "dictionaryError": "Dictionary error",
+  "wordFound": "In the dictionary",
+  "wordMissing": "Not in the dictionary",
+  "sayWord": "Say the word",
+  "speechUnavailable": "Speech recognition is unavailable: the permission is missing or this device does not support it.",
+  "share": "Share",
+  "shareTitle": "Play on many phones",
+  "shareInfo": "Share the game and others can join with a code and enter words on their own phones. Not everybody has to join: points of any player can be entered on any phone.",
+  "gameCode": "Game code",
+  "copyCode": "Copy the code",
+  "joinHint": "On the other phone choose “{joinGame}” and enter this code.",
+  "@joinHint": {
+    "placeholders": {
+      "joinGame": {
+        "type": "String"
+      }
+    }
+  },
+  "join": "Join",
+  "connected": "Connected",
+  "connecting": "Connecting...",
+  "detachPhone": "Disconnect this phone",
+  "sessionLost": "The shared game has expired. You keep playing on this phone only.",
+  "errorInvalid": "Invalid code or game data.",
+  "errorUnknownCode": "There is no game with this code.",
+  "errorConflict": "Somebody has changed the game in the meantime. Check the scores and try again.",
+  "errorFinished": "This game is already finished.",
+  "errorOffline": "No connection to the server.",
+  "errorServer": "Server error."
+}

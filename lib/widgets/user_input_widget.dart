@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import 'player_card.dart';
 
 class UserInputWidget extends StatelessWidget {
@@ -16,13 +17,6 @@ class UserInputWidget extends StatelessWidget {
   /// Null if the player is required.
   final VoidCallback? onDelete;
 
-  static const adjectives = {
-    1: 'pierwszego',
-    2: 'drugiego',
-    3: 'trzeciego',
-    4: 'czwartego',
-  };
-
   @override
   Widget build(BuildContext context) {
     return PlayerCard(
@@ -32,7 +26,7 @@ class UserInputWidget extends StatelessWidget {
         textCapitalization: TextCapitalization.words,
         maxLength: 40,
         decoration: InputDecoration(
-          labelText: 'Imię ${adjectives[number]} gracza',
+          labelText: context.l10n.playerNameLabel(number),
           counterText: '',
         ),
       ),

@@ -1,11 +1,11 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../helpers/scrabble_helper.dart';
+import '../l10n/l10n.dart';
 import '../models/player.dart';
 import '../models/saved_game.dart';
 import '../providers/game.dart';
+import '../styles.dart';
 import '../widgets/podium_box.dart';
 
 /// Results of the current game or of the [SavedGame] it is opened with.
@@ -15,8 +15,8 @@ class ResultScreen extends StatelessWidget {
   static const routeName = '/results';
 
   Widget _column(double height, int place, [Player? player]) {
-    final style = ScrabbleHelper.textStyle.copyWith(
-      color: ScrabbleHelper.playerColors[player?.number],
+    final style = Styles.tileText.copyWith(
+      color: Styles.playerColors[player?.number],
     );
     return Expanded(
       child: Column(
@@ -49,7 +49,10 @@ class ResultScreen extends StatelessWidget {
     final id = saved?.id ?? game.dbId;
     final textTheme = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Wyniki'), leading: const CloseButton()),
+      appBar: AppBar(
+        title: Text(context.l10n.results),
+        leading: const CloseButton(),
+      ),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -70,8 +73,7 @@ class ResultScreen extends StatelessWidget {
                         if (id != null)
                           Text('#$id', style: textTheme.headlineMedium),
                         Text(
-                          DateFormat.yMMMd('pl_PL')
-                              .format(saved?.date ?? DateTime.now()),
+                          context.l10n.date(saved?.date ?? DateTime.now()),
                           style: textTheme.titleLarge,
                         ),
                       ],

@@ -1,5 +1,5 @@
 # Scrabble Score Mobile
-Flutter mobile application for calculating and tracking score in Polish version of Scrabble game. Remake of [my first ever python console application from 2017](https://github.com/Simon-the-Shark/Scrable-Score). Currently app supports only Polish lagunge and the polish edition of Scrabble. 
+Flutter mobile application for calculating and tracking score in Scrabble. Remake of [my first ever python console application from 2017](https://github.com/Simon-the-Shark/Scrable-Score). Both the app and the game work in Polish, English, German, Dutch, Norwegian, Swedish and Catalan.
 
  [Zobacz opis w języku polskim](#scrabble-score-mobile-1)
  
@@ -10,6 +10,7 @@ Flutter mobile application for calculating and tracking score in Polish version 
  
 ## Key features
 * Calculates the value of a word, inluding letter and word multipliers.
+* Seven languages, each with its own letters, points, keyboard and dictionary
 * Custom scrabble keyboard
 * Speech to text input
 * Live scoreboard
@@ -18,7 +19,7 @@ Flutter mobile application for calculating and tracking score in Polish version 
 * Final score modification, based on unused tiles
 * Custom players name (2-4)
 * Moves reverting
-* Online or downloadable offline dictionary which automatically check whether a word is allowed in Scrabble. (See [backend](https://github.com/simon-the-shark/ScrabbleScoreBackend))
+* Online or downloadable offline dictionary which automatically checks whether a word is on the list (not an official one). (See [backend](https://github.com/simon-the-shark/ScrabbleScoreBackend))
 * Optional shared games: everybody can enter words on their own phone, after joining with a 6-character code
 
 # Scrabble Score Mobile
@@ -28,6 +29,7 @@ Aplikacja mobilna do liczenia punktów w grze Scrabble. Remake [mojej pierwszej 
  
 ## Główne funkcje
 * Liczy wartość słowa, uwzględniając premie literowe i słowne.
+* Siedem języków (polski, angielski, niemiecki, niderlandzki, norweski, szwedzki, kataloński), każdy z własnymi literami, punktacją, klawiaturą i słownikiem
 * Dedykowana klawiatura
 * Wprowadzanie słów poprzez rozpoznawanie mowy
 * Żywa tablica wyników
@@ -36,7 +38,7 @@ Aplikacja mobilna do liczenia punktów w grze Scrabble. Remake [mojej pierwszej 
 * Modyfikacja wyniku o niewykorzystane płytki
 * Dowolne nazwy graczy (od 2 do 4)
 * Cofanie ruchów
-* Słownik online lub offline do pobrania, automatycznie sprawdzający dopusczalność słów (Zobacz [backend](https://github.com/simon-the-shark/ScrabbleScoreBackend))
+* Słownik online lub offline do pobrania, automatycznie sprawdzający, czy słowo jest na liście (nieoficjalnej) (Zobacz [backend](https://github.com/simon-the-shark/ScrabbleScoreBackend))
 * Opcjonalne wspólne rozgrywki: każdy może wpisywać słowa ze swojego telefonu po dołączeniu 6-znakowym kodem
 
 ## Pobieranie
@@ -57,6 +59,8 @@ fvm flutter build apk
 
 fvm flutter test
 ```
+
+Texts are in `lib/l10n/*.arb`, and everything else about a language (letters, points, keyboard, dictionary) is in [lib/models/language.dart](lib/models/language.dart), which also says how to add another one.
 
 Tests of shared games need Node, a Postgres and the backend cloned into `backend/` (gitignored); otherwise they are skipped:
 

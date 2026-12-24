@@ -6,20 +6,28 @@ import 'dart:math';
 import 'package:dio/dio.dart';
 
 import '../config.dart';
+import '../models/language.dart';
 import '../models/move.dart';
 import '../models/session_state.dart';
 
-class SessionException implements Exception {
-  const SessionException(this.message, {this.isGone = false});
-
-  /// Ready to be shown to the user.
-  final String message;
+enum SessionProblem {
+  invalid,
 
   /// The session does not exist (any more).
-  final bool isGone;
+  unknownCode,
+  conflict,
+  finished,
+  offline,
+  server,
+}
+
+class SessionException implements Exception {
+  const SessionException(this.problem);
+
+  final SessionProblem problem;
 
   @override
-  String toString() => message;
+  String toString() => 'SessionException: ${problem.name}';
 }
 
 /// Shared games on the backend.
@@ -37,10 +45,12 @@ class SessionApi {
   final Dio _dio;
 
   Future<SessionState> create(
+    Language language,
     List<String> names,
     List<int> points,
     List<Move> moves,
   ) => _request('POST', '', {
+    'language': language.code,
     'players': [
       for (var i = 0; i < names.length; i++)
         {'name': names[i], 'points': points[i]},
@@ -85,18 +95,13 @@ class SessionApi {
       );
       return SessionState.fromJson(response.data!);
     } on DioException catch (error) {
-      throw switch (error.response?.statusCode) {
-        400 => const SessionException('Nieprawidłowy kod lub dane gry.'),
-        404 => const SessionException(
-          'Nie ma rozgrywki o takim kodzie.',
-          isGone: true,
-        ),
-        409 => const SessionException(
-          'Ktoś w międzyczasie zmienił stan gry. Sprawdź wyniki i spróbuj ponownie.',
-        ),
-        null => const SessionException('Brak połączenia z serwerem.'),
-        final status => SessionException('Błąd serwera ($status).'),
-      };
+      throw SessionException(switch (error.response?.statusCode) {
+        400 => SessionProblem.invalid,
+        404 => SessionProblem.unknownCode,
+        409 => SessionProblem.conflict,
+        null => SessionProblem.offline,
+        _ => SessionProblem.server,
+      });
     }
   }
 }
@@ -164,7 +169,7 @@ class SessionConnection {
       await _api.get(_code);
       return false;
     } on SessionException catch (error) {
-      return error.isGone;
+      return error.problem == SessionProblem.unknownCode;
     }
   }
 

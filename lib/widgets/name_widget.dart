@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../helpers/scrabble_helper.dart';
+import '../models/language.dart';
 import 'logo.dart';
 import 'scrabble_tile.dart';
 
@@ -26,7 +26,7 @@ class NameWidget extends StatelessWidget {
           for (final letter in text.split(''))
             ScrabbleTile(
               letter: letter,
-              points: ScrabbleHelper.letters[letter]!,
+              points: Language.pl.pointsOf(letter),
               sideSize: tileSize,
               fontSize: tileSize * 0.34,
               smallFontSize: tileSize * 0.25,

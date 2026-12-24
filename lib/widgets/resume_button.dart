@@ -1,8 +1,8 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../helpers/db_helper.dart';
+import '../l10n/l10n.dart';
 import '../models/saved_game.dart';
 import '../providers/game.dart';
 import '../providers/games.dart';
@@ -41,7 +41,9 @@ class ResumeButton extends StatelessWidget {
         return FilledButton.icon(
           icon: const Icon(Icons.play_arrow),
           label: Text(
-            games.length > 1 ? 'Wznów grę (${games.length})' : 'Wznów grę',
+            games.length > 1
+                ? context.l10n.resumeGameCount(games.length)
+                : context.l10n.resumeGame,
           ),
           style: FilledButton.styleFrom(
             backgroundColor: Colors.purple,
@@ -67,7 +69,7 @@ class _UnfinishedGames extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            'Niedokończone gry',
+            context.l10n.unfinishedGames,
             style: Theme.of(context).textTheme.titleLarge,
           ),
           const SizedBox(height: 8),
@@ -85,8 +87,9 @@ class _UnfinishedGames extends StatelessWidget {
                     title: Text(game.summary),
                     subtitle: Text(
                       [
-                        DateFormat.yMMMd('pl_PL').add_Hm().format(game.date),
-                        if (game.sessionCode != null) 'wspólna gra',
+                        context.l10n.dateTime(game.date),
+                        game.language.nativeName,
+                        if (game.sessionCode != null) context.l10n.sharedGame,
                       ].join(' · '),
                     ),
                     onTap: () => Navigator.of(context).pop(game),

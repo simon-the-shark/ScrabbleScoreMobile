@@ -1,10 +1,10 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../helpers/scrabble_helper.dart';
+import '../l10n/l10n.dart';
 import '../models/saved_game.dart';
 import '../providers/games.dart';
+import '../styles.dart';
 import '../widgets/my_custom_icons_icons.dart';
 import '../widgets/podium_box.dart';
 import 'game_menu_screen.dart';
@@ -50,7 +50,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       clipBehavior: Clip.antiAlias,
       color: _selected.contains(game.id)
           ? Colors.teal.shade100
-          : ScrabbleHelper.dirtyWhite,
+          : Styles.dirtyWhite,
       child: ListTile(
         onTap: () => _selected.isEmpty ? _open(game) : _toggle(game.id),
         onLongPress: () => _toggle(game.id),
@@ -73,7 +73,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
           ),
         ),
         title: Text(
-          DateFormat.yMMMd('pl_PL').format(game.date),
+          context.l10n.date(game.date),
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         subtitle: Text(game.summary),
@@ -95,7 +95,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         child: Padding(
           padding: const EdgeInsets.all(20),
           child: Text(
-            'Twoje rozgrywki będą widoczne tutaj!',
+            context.l10n.historyEmpty,
             textAlign: TextAlign.center,
             style: theme.textTheme.headlineMedium,
           ),
@@ -114,7 +114,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Historia rozgrywek'),
+        title: Text(context.l10n.historyTitle),
         leading: _selected.isEmpty
             ? null
             : IconButton(
@@ -125,7 +125,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
           if (_selected.isNotEmpty)
             IconButton(
               icon: const Icon(Icons.delete),
-              tooltip: 'Usuń',
+              tooltip: context.l10n.delete,
               onPressed: _delete,
             ),
         ],
@@ -136,7 +136,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
           if (snapshot.hasError) {
             return Center(
               child: Text(
-                'Błąd wczytywania historii',
+                context.l10n.historyError,
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
             );

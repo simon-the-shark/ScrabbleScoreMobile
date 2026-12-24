@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../helpers/scrabble_helper.dart';
+import '../styles.dart';
 
 class KeyboardButton extends StatelessWidget {
   const KeyboardButton({
@@ -20,7 +20,7 @@ class KeyboardButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = [ScrabbleHelper.dirtyWhite, ScrabbleHelper.darkGreen];
+    final colors = [Styles.dirtyWhite, Styles.darkGreen];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 5),
       child: FilledButton(

@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../helpers/db_helper.dart';
-import '../helpers/scrabble_helper.dart';
 import '../helpers/session_api.dart';
+import '../models/language.dart';
 import '../models/move.dart';
 import '../models/player.dart';
 import '../models/saved_game.dart';
@@ -18,6 +18,7 @@ class Game with ChangeNotifier {
   final SessionApi _api;
   final VoidCallback? onSessionLost;
 
+  Language _language = Language.pl;
   List<String> _names = [];
   List<int> _points = [];
   List<Move> _moves = [];
@@ -33,6 +34,7 @@ class Game with ChangeNotifier {
 
   /// Ordered from the best score.
   List<Player> get players => Player.ranking(_names, _points);
+  Language get language => _language;
   bool get finished => _finished;
   int? get dbId => _dbId;
   Move? get lastMove => _moves.lastOrNull;
@@ -42,12 +44,10 @@ class Game with ChangeNotifier {
 
   String nameOf(int player) => _names[player - 1];
 
-  void startNewGame(List<String> names) {
+  void startNewGame(Language language, List<String> names) {
     _open(
-      names: [
-        for (final (i, name) in names.indexed)
-          name.trim().isEmpty ? '< Gracz ${i + 1} >' : name.trim(),
-      ],
+      language: language,
+      names: names,
       points: List.filled(names.length, 0),
     );
     _insertRow();
@@ -55,7 +55,11 @@ class Game with ChangeNotifier {
   }
 
   void loadGame(SavedGame game) {
-    _open(names: game.names, points: game.points.sublist(0, game.names.length));
+    _open(
+      language: game.language,
+      names: game.names,
+      points: game.points.sublist(0, game.names.length),
+    );
     _dbId = game.id;
     _rowId = Future.value(game.id);
     _sessionCode = game.sessionCode;
@@ -88,7 +92,7 @@ class Game with ChangeNotifier {
 
   /// [unusedTiles] are keyed by player number.
   Future<void> finish(Map<int, List<String>> unusedTiles) async {
-    final adjustments = ScrabbleHelper.finalAdjustments([
+    final adjustments = _language.finalAdjustments([
       for (var i = 1; i <= _names.length; i++) unusedTiles[i] ?? [],
     ]);
     final code = _sessionCode;
@@ -104,7 +108,7 @@ class Game with ChangeNotifier {
   /// Turns the current game into a shared one.
   Future<void> share() async {
     final game = _rowId;
-    final state = await _api.create(_names, _points, _moves);
+    final state = await _api.create(_language, _names, _points, _moves);
     if (_rowId != game) return; // the user has switched to another game
     _sessionCode = state.code;
     _sessionVersion = 0;
@@ -115,10 +119,10 @@ class Game with ChangeNotifier {
   Future<void> join(String code) async {
     final state = await _api.get(code.trim().toUpperCase());
     if (state.finished) {
-      throw const SessionException('Ta rozgrywka już się zakończyła.');
+      throw const SessionException(SessionProblem.finished);
     }
     final saved = await DatabaseHelper.findBySession(state.code);
-    _open(names: state.names, points: state.points);
+    _open(language: state.language, names: state.names, points: state.points);
     _sessionCode = state.code;
     if (saved == null) {
       _insertRow();
@@ -144,8 +148,13 @@ class Game with ChangeNotifier {
   /// Call when the user leaves the game.
   void close() => _disconnect();
 
-  void _open({required List<String> names, required List<int> points}) {
+  void _open({
+    required Language language,
+    required List<String> names,
+    required List<int> points,
+  }) {
     _disconnect();
+    _language = language;
     _names = [...names];
     _points = [...points];
     _moves = [];
@@ -193,6 +202,7 @@ class Game with ChangeNotifier {
   }
 
   Map<String, Object?> get _row => SavedGame.toRow(
+    language: _language,
     names: _names,
     points: _points,
     finished: _finished,

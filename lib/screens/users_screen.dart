@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/l10n.dart';
 import '../providers/game.dart';
 import '../providers/scrabble_dictionary.dart';
+import '../providers/settings.dart';
 import '../widgets/fill_scroll_view.dart';
 import '../widgets/player_card.dart';
 import '../widgets/user_input_widget.dart';
@@ -41,22 +43,36 @@ class _UsersScreenState extends State<UsersScreen> {
   }
 
   void _next({required bool chooseDictionary}) {
-    final names = [for (final controller in _names) controller.text];
+    final language = context.read<Settings>().gameLanguage;
+    final names = [
+      for (final (i, controller) in _names.indexed)
+        controller.text.trim().isEmpty
+            ? context.l10n.defaultPlayerName(i + 1)
+            : controller.text.trim(),
+    ];
     if (chooseDictionary) {
-      Navigator.of(context)
-          .pushReplacementNamed(DictionaryScreen.routeName, arguments: names);
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(
+          settings: const RouteSettings(name: DictionaryScreen.routeName),
+          builder: (_) => DictionaryScreen(language, names),
+        ),
+      );
     } else {
-      context.read<Game>().startNewGame(names);
+      context.read<Game>().startNewGame(language, names);
       Navigator.of(context).pushReplacementNamed(GameMenuScreen.routeName);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final chooseDictionary = !context.watch<ScrabbleDictionary>().remembered;
+    final l10n = context.l10n;
+    final language = context.watch<Settings>().gameLanguage;
+    final chooseDictionary = !context.watch<ScrabbleDictionary>().isRemembered(
+      language,
+    );
     final nextNumber = _names.length + 1;
     return Scaffold(
-      appBar: AppBar(title: const Text('Dodaj graczy')),
+      appBar: AppBar(title: Text(l10n.addPlayers)),
       body: GestureDetector(
         behavior: HitTestBehavior.translucent,
         onTap: () => FocusScope.of(context).unfocus(),
@@ -78,7 +94,7 @@ class _UsersScreenState extends State<UsersScreen> {
                     number: nextNumber,
                     leading: const Icon(Icons.add),
                     title: Text(
-                      'Dodaj ${UserInputWidget.adjectives[nextNumber]} gracza',
+                      l10n.addPlayer,
                       style: const TextStyle(color: Colors.black54),
                     ),
                     onTap: () =>
@@ -90,9 +106,7 @@ class _UsersScreenState extends State<UsersScreen> {
               padding: const EdgeInsets.all(20),
               child: FilledButton(
                 onPressed: () => _next(chooseDictionary: chooseDictionary),
-                child: Text(
-                  chooseDictionary ? 'Dalej' : 'Rozpocznij rozgrywkę',
-                ),
+                child: Text(chooseDictionary ? l10n.next : l10n.startGame),
               ),
             ),
           ],

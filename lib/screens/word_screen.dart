@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../helpers/scrabble_helper.dart';
+import '../l10n/l10n.dart';
 import '../models/move.dart';
+import '../models/word_tile.dart';
 import '../providers/game.dart';
 import '../providers/scrabble_dictionary.dart';
 import '../widgets/dialogs.dart';
@@ -28,80 +29,68 @@ class _WordScreenState extends State<WordScreen> {
   /// not count the word twice.
   final _moveId = Move.newId();
 
-  /// See [ScrabbleHelper.calculateScoreWithLetterMultipliers] for the format.
-  List<String> _word = [];
+  late final _language = context.read<Game>().language;
 
-  /// Keyed by indexes of [_word].
-  Map<int, Multiplier> _multipliers = {};
+  List<WordTile> _word = [];
+
+  /// Whether the next letter is going to be a blank.
+  bool _blankPending = false;
   bool _bonus50 = false;
   bool _keyboardVisible = true;
   bool _saving = false;
 
-  bool get _blankPending => _word.lastOrNull == '(';
+  int get _totalScore =>
+      _word.letterScore * _word.wordFactor + (_bonus50 ? 50 : 0);
 
-  int get _letterScore =>
-      ScrabbleHelper.calculateScoreWithLetterMultipliers(_word, _multipliers);
-
-  int get _wordFactor => _multipliers.values
-      .where((multiplier) => multiplier.type == MultiplierType.word)
-      .fold(1, (factor, multiplier) => factor * multiplier.value);
-
-  int get _totalScore => _letterScore * _wordFactor + (_bonus50 ? 50 : 0);
+  WordTile _tile(String letter, {bool isBlank = false}) => WordTile(
+    letter,
+    _language.pointsOf(letter),
+    isBlank: isBlank || _language.isBlankOnly(letter),
+  );
 
   void _addLetter(String letter) {
-    if (!ScrabbleHelper.letters.containsKey(letter)) return;
-    setState(() => _word.addAll([letter, if (_blankPending) ')']));
-  }
-
-  void _backspace() {
-    if (_word.isEmpty) return;
+    if (!_language.hasLetter(letter)) return;
     setState(() {
-      final length = _word.length - (_word.last == ')' ? 3 : 1);
-      _word.removeRange(length, _word.length);
-      _multipliers.removeWhere((index, _) => index >= length);
+      _word.add(_tile(letter, isBlank: _blankPending));
+      _blankPending = false;
     });
   }
 
-  void _toggleBlank() => setState(() {
+  void _backspace() => setState(() {
     if (_blankPending) {
+      _blankPending = false;
+    } else if (_word.isNotEmpty) {
       _word.removeLast();
-    } else {
-      _word.add('(');
     }
   });
 
+  void _toggleBlank() => setState(() => _blankPending = !_blankPending);
+
   void _setSpokenWord(String text) => setState(() {
-    _multipliers = {};
-    _word = text
-        .toUpperCase()
-        .split('')
-        .where(
-          (letter) =>
-              letter != ' ' && ScrabbleHelper.letters.containsKey(letter),
-        )
-        .toList();
+    _word = _language.split(text).map(_tile).toList();
+    _blankPending = false;
   });
 
   void _showKeyboard(bool visible) =>
       setState(() => _keyboardVisible = visible);
 
-  Future<void> _chooseMultiplier(int index, String label) async {
+  Future<void> _chooseMultiplier(int index) async {
     _showKeyboard(false);
+    final tile = _word[index];
     final multiplier = await showDialog<Multiplier>(
       context: context,
-      builder: (_) =>
-          MultipliersDialog(label, _multipliers[index] ?? Multiplier.none),
+      builder: (_) => MultipliersDialog(tile),
     );
     if (multiplier == null || !mounted) return;
-    setState(() => _multipliers[index] = multiplier);
+    setState(() => _word[index] = tile.withMultiplier(multiplier));
   }
 
   Future<void> _askForBonus() async {
     _showKeyboard(false);
     final confirmed = await confirm(
       context,
-      title: 'Premia +50',
-      content: 'Czy chcesz dodać premię 50 punktów za wyłożenie wszystkich płytek ze stojaczka podczas jednej tury?',
+      title: context.l10n.bonusTitle,
+      content: context.l10n.bonusContent,
     );
     if (confirmed && mounted) setState(() => _bonus50 = true);
   }
@@ -117,7 +106,7 @@ class _WordScreenState extends State<WordScreen> {
           id: _moveId,
           player: widget.player,
           points: _totalScore,
-          word: ScrabbleHelper.plainWord(_word),
+          word: _word.text,
         ),
       ),
     );
@@ -128,36 +117,27 @@ class _WordScreenState extends State<WordScreen> {
   }
 
   List<Widget> _buildTiles() => [
-    for (final (i, char) in _word.indexed)
-      if (char == '(' && i == _word.length - 1)
-        const ScrabbleTile(letter: '', points: 0)
-      else if (ScrabbleHelper.letters[char] case final points?)
-        _buildTile(i, char, points, isBlank: i > 0 && _word[i - 1] == '('),
+    for (final (i, tile) in _word.indexed)
+      ScrabbleTile(
+        letter: tile.label,
+        points: tile.points,
+        multiplier: tile.multiplier,
+        onTap: () => _chooseMultiplier(i),
+      ),
+    if (_blankPending) const ScrabbleTile(letter: '', points: 0),
   ];
-
-  Widget _buildTile(
-    int index,
-    String letter,
-    int points, {
-    required bool isBlank,
-  }) {
-    final label = isBlank ? '($letter)' : letter;
-    return ScrabbleTile(
-      letter: label,
-      points: isBlank ? 0 : points,
-      multiplier: _multipliers[index] ?? Multiplier.none,
-      onTap: () => _chooseMultiplier(index, label),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final textTheme = Theme.of(context).textTheme;
-    final plainWord = ScrabbleHelper.plainWord(_word);
     final checkWord =
-        plainWord.isNotEmpty &&
-        context.watch<ScrabbleDictionary>().source != DictionarySource.none;
-    final factorLabel = _wordFactor > 1 ? ' x$_wordFactor' : '';
+        _word.isNotEmpty &&
+        context.watch<ScrabbleDictionary>().sourceOf(_language) !=
+            DictionarySource.none;
+    final factor = _word.wordFactor;
+    final score =
+        '${_word.letterScore}${factor > 1 ? ' x$factor' : ''}${_bonus50 ? ' +50' : ''}';
     return PopScope(
       canPop: !_keyboardVisible,
       onPopInvokedWithResult: (didPop, _) {
@@ -165,9 +145,7 @@ class _WordScreenState extends State<WordScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(
-            'Punkty: $_letterScore$factorLabel${_bonus50 ? ' +50' : ''}',
-          ),
+          title: Text(l10n.points(score)),
           actions: [
             if (!_bonus50)
               TextButton(
@@ -191,9 +169,9 @@ class _WordScreenState extends State<WordScreen> {
                       Center(
                         child: SingleChildScrollView(
                           padding: const EdgeInsets.symmetric(vertical: 60),
-                          child: _word.isEmpty
+                          child: _word.isEmpty && !_blankPending
                               ? Text(
-                                  'Wpisz ułożone słowo',
+                                  l10n.enterWord,
                                   style: textTheme.headlineSmall?.copyWith(
                                     fontStyle: FontStyle.italic,
                                   ),
@@ -203,7 +181,7 @@ class _WordScreenState extends State<WordScreen> {
                                     Wrap(children: _buildTiles()),
                                     const SizedBox(height: 7),
                                     Text(
-                                      'Kliknij na płytkę, aby dodać premię',
+                                      l10n.tapTile,
                                       style: textTheme.bodySmall,
                                     ),
                                   ],
@@ -214,17 +192,16 @@ class _WordScreenState extends State<WordScreen> {
                         Positioned(
                           top: 10,
                           right: 10,
-                          child: DictionaryCheckWidget(plainWord),
+                          child: DictionaryCheckWidget(_language, _word.text),
                         ),
-                      if (!_keyboardVisible &&
-                          (plainWord.isNotEmpty || _bonus50))
+                      if (!_keyboardVisible && (_word.isNotEmpty || _bonus50))
                         Align(
                           alignment: Alignment.bottomCenter,
                           child: Padding(
                             padding: const EdgeInsets.only(bottom: 24),
                             child: FilledButton(
                               onPressed: _saving ? null : _submit,
-                              child: const Text('Dolicz słowo'),
+                              child: Text(l10n.addWord),
                             ),
                           ),
                         ),
@@ -235,13 +212,14 @@ class _WordScreenState extends State<WordScreen> {
                           spacing: 16,
                           children: [
                             SpeechToTextWidget(
+                              _language,
                               onStart: () => _showKeyboard(false),
                               onResult: _setSpokenWord,
                             ),
                             if (!_keyboardVisible)
                               FloatingActionButton(
                                 heroTag: 'keyboard',
-                                tooltip: 'Klawiatura',
+                                tooltip: l10n.keyboard,
                                 onPressed: () => _showKeyboard(true),
                                 child: const Icon(Icons.keyboard),
                               ),
@@ -255,6 +233,7 @@ class _WordScreenState extends State<WordScreen> {
             ),
             if (_keyboardVisible)
               ScrabbleKeyboard(
+                _language,
                 onLetter: _addLetter,
                 onBackspace: _backspace,
                 onBlank: _toggleBlank,

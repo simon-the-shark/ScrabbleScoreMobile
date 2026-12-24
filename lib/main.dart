@@ -1,30 +1,35 @@
-import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers/db_helper.dart';
+import 'l10n/l10n.dart';
+import 'models/language.dart';
 import 'providers/game.dart';
 import 'providers/games.dart';
 import 'providers/scrabble_dictionary.dart';
-import 'screens/dictionary_screen.dart';
+import 'providers/settings.dart';
 import 'screens/final_screen.dart';
 import 'screens/game_menu_screen.dart';
 import 'screens/history_screen.dart';
 import 'screens/home_screen.dart';
+import 'screens/onboarding_screen.dart';
 import 'screens/result_screen.dart';
+import 'screens/settings_screen.dart';
 import 'screens/users_screen.dart';
 import 'widgets/progress_chip.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await initializeDateFormatting('pl_PL');
-  runApp(const MyApp());
+  runApp(MyApp(await SharedPreferences.getInstance()));
 }
 
 final _messengerKey = GlobalKey<ScaffoldMessengerState>();
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  const MyApp(this.prefs, {super.key});
+
+  final SharedPreferences prefs;
 
   static ThemeData _theme() {
     final shape = RoundedRectangleBorder(
@@ -60,25 +65,27 @@ class MyApp extends StatelessWidget {
       providers: [
         ChangeNotifierProvider(
           create: (_) => Game(
-            onSessionLost: () => _messengerKey.currentState?.showSnackBar(
-              const SnackBar(
-                content: Text(
-                  'Wspólna rozgrywka wygasła. Grasz dalej tylko na tym telefonie.',
-                ),
-              ),
-            ),
+            onSessionLost: () {
+              final messenger = _messengerKey.currentState;
+              messenger?.showSnackBar(
+                SnackBar(content: Text(messenger.context.l10n.sessionLost)),
+              );
+            },
           ),
         ),
-        ChangeNotifierProvider(create: (_) => ScrabbleDictionary()),
+        ChangeNotifierProvider(create: (_) => Settings(prefs)),
+        ChangeNotifierProvider(create: (_) => ScrabbleDictionary(prefs)),
         ChangeNotifierProvider(create: (_) => Games()),
       ],
-      child: MaterialApp(
+      builder: (context, _) => MaterialApp(
         title: 'ScrabbleScore Mobile',
         scaffoldMessengerKey: _messengerKey,
         theme: _theme(),
-        locale: const Locale('pl'),
-        supportedLocales: const [Locale('pl')],
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        locale: context.watch<Settings>().appLanguage?.locale,
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localeListResolutionCallback: (locales, _) =>
+            (Language.firstOf(locales) ?? Language.en).locale,
         builder: (context, child) => Stack(
           children: [
             child!,
@@ -89,14 +96,18 @@ class MyApp extends StatelessWidget {
             ),
           ],
         ),
-        home: const HomeScreen(),
+        home: Consumer<Settings>(
+          builder: (_, settings, _) => settings.isGameLanguageChosen
+              ? const HomeScreen()
+              : const OnboardingScreen(),
+        ),
         routes: {
           UsersScreen.routeName: (_) => const UsersScreen(),
           GameMenuScreen.routeName: (_) => const GameMenuScreen(),
           FinalScreen.routeName: (_) => const FinalScreen(),
           ResultScreen.routeName: (_) => const ResultScreen(),
           HistoryScreen.routeName: (_) => const HistoryScreen(),
-          DictionaryScreen.routeName: (_) => const DictionaryScreen(),
+          SettingsScreen.routeName: (_) => const SettingsScreen(),
         },
       ),
     );
@@ -108,17 +119,17 @@ class _SavingChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const IgnorePointer(
+    return IgnorePointer(
       child: SafeArea(
         child: Align(
           alignment: Alignment.topRight,
           child: Padding(
-            padding: EdgeInsets.only(top: 60, right: 10),
+            padding: const EdgeInsets.only(top: 60, right: 10),
             child: Material(
               color: Colors.transparent,
               child: ProgressChip(
-                'Zapisywanie',
-                color: Color.fromRGBO(108, 117, 125, 1),
+                context.l10n.saving,
+                color: const Color.fromRGBO(108, 117, 125, 1),
               ),
             ),
           ),

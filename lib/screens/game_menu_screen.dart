@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/l10n.dart';
 import '../models/saved_game.dart';
 import '../providers/game.dart';
 import '../widgets/dialogs.dart';
@@ -33,7 +34,7 @@ class _SavedGamePreview extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('Rozgrywka #${game.id}'),
+        title: Text(context.l10n.gameTitle(game.id)),
         leading: const CloseButton(),
       ),
       body: FillScrollView(
@@ -45,7 +46,7 @@ class _SavedGamePreview extends StatelessWidget {
             padding: const EdgeInsets.all(20),
             child: FilledButton.icon(
               icon: const Icon(Icons.play_arrow),
-              label: const Text('Wznów grę'),
+              label: Text(context.l10n.resumeGame),
               style: FilledButton.styleFrom(backgroundColor: Colors.purple),
               onPressed: () {
                 context.read<Game>().loadGame(game);
@@ -99,12 +100,13 @@ class _CurrentGameState extends State<_CurrentGame> {
 
   Future<void> _askToLeave() async {
     final navigator = Navigator.of(context);
+    final l10n = context.l10n;
     final leave = await confirm(
       context,
-      title: 'Przerwać rozgrywkę?',
-      content: 'Czy chcesz wyjść? Wyjście oznacza przerwanie rozgrywki, lecz można ją następnie wznowić.',
-      yes: 'Wyjdź',
-      no: 'Gramy dalej!',
+      title: l10n.leaveTitle,
+      content: l10n.leaveContent,
+      yes: l10n.leave,
+      no: l10n.keepPlaying,
     );
     if (!leave || !mounted) return;
     _game.close();
@@ -114,12 +116,13 @@ class _CurrentGameState extends State<_CurrentGame> {
   Future<void> _undo() async {
     final move = _game.lastMove;
     if (move == null) return;
+    final l10n = context.l10n;
     final confirmed = await confirm(
       context,
-      title: 'Cofnięcie ruchu',
+      title: l10n.undoTitle,
       content:
-          'Czy chcesz cofnąć ostatni ruch?\n\n${_game.nameOf(move.player)}: ${move.description}',
-      yes: 'Cofnij',
+          '${l10n.undoContent}\n\n${_game.nameOf(move.player)}: ${move.description}',
+      yes: l10n.undo,
     );
     if (confirmed && mounted) {
       await tryGameAction(context, () => _game.undoMove(move));
@@ -128,6 +131,7 @@ class _CurrentGameState extends State<_CurrentGame> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final game = context.watch<Game>();
     final lastMove = game.lastMove;
     final textTheme = Theme.of(context).textTheme;
@@ -153,7 +157,7 @@ class _CurrentGameState extends State<_CurrentGame> {
                     ? Icons.cloud_done
                     : Icons.cloud_off,
               ),
-              label: Text(game.sessionCode ?? 'Udostępnij'),
+              label: Text(game.sessionCode ?? l10n.share),
               onPressed: () => showDialog<void>(
                 context: context,
                 builder: (_) => const ShareGameDialog(),
@@ -171,7 +175,7 @@ class _CurrentGameState extends State<_CurrentGame> {
                     vertical: 15,
                   ),
                   child: Text(
-                    'Wybierz gracza, aby doliczyć punkty',
+                    l10n.pickPlayer,
                     style: textTheme.titleLarge,
                     textAlign: TextAlign.center,
                   ),
@@ -196,7 +200,9 @@ class _CurrentGameState extends State<_CurrentGame> {
                       vertical: 8,
                     ),
                     child: Text(
-                      'Ostatni ruch: ${game.nameOf(lastMove.player)} ${lastMove.description}',
+                      l10n.lastMove(
+                        '${game.nameOf(lastMove.player)} ${lastMove.description}',
+                      ),
                       style: textTheme.bodyMedium,
                       textAlign: TextAlign.center,
                     ),
@@ -216,13 +222,13 @@ class _CurrentGameState extends State<_CurrentGame> {
                         foregroundColor: Colors.black87,
                       ),
                       onPressed: lastMove == null ? null : _undo,
-                      child: const Text('Cofnij ruch'),
+                      child: Text(l10n.undoMove),
                     ),
                     FilledButton(
                       onPressed: () =>
                           Navigator.of(context)
                               .pushNamed(FinalScreen.routeName),
-                      child: const Text('Zakończ rozgrywkę'),
+                      child: Text(l10n.finishGame),
                     ),
                   ],
                 ),

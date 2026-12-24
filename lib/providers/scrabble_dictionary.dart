@@ -5,65 +5,72 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/local_dictionary_helper.dart';
 import '../helpers/remote_dictionary_helper.dart';
+import '../models/language.dart';
 
 /// Names are stored in preferences.
 enum DictionarySource { remote, local, none }
 
+/// Dictionaries of all the languages, each with its own settings.
 class ScrabbleDictionary with ChangeNotifier {
-  ScrabbleDictionary() {
+  ScrabbleDictionary(this._prefs) {
     unawaited(_load());
   }
 
-  late final SharedPreferences _prefs;
+  final SharedPreferences _prefs;
+  final Set<Language> _downloaded = {};
   bool _isReady = false;
-  bool _isDownloaded = false;
-  bool _remembered = false;
-  DictionarySource _source = DictionarySource.remote;
 
   bool get isReady => _isReady;
-  bool get isDownloaded => _isDownloaded;
-  bool get remembered => _remembered;
-  DictionarySource get source => _source;
+  bool isDownloaded(Language language) => _downloaded.contains(language);
 
   Future<void> _load() async {
-    _prefs = await SharedPreferences.getInstance();
-    _isDownloaded = await LocalDictionaryHelper.isDownloaded();
-    _remembered = _prefs.getBool('rememberedSource') ?? false;
-    final saved = DictionarySource.values
-        .asNameMap()[_prefs.getString('dictionarySource')];
-    if (saved != null && (saved != DictionarySource.local || _isDownloaded)) {
-      _source = saved;
+    for (final language in Language.values) {
+      if (await LocalDictionaryHelper.isDownloaded(language)) {
+        _downloaded.add(language);
+      }
     }
     _isReady = true;
     notifyListeners();
   }
 
-  String labelOf(DictionarySource source) => switch (source) {
-    DictionarySource.remote => 'Słownik online',
-    DictionarySource.local when _isDownloaded => 'Pobrany słownik offline',
-    DictionarySource.local => 'Pobierz słownik offline',
-    DictionarySource.none => 'Wyłącz słownik',
-  };
+  /// Polish has no suffix, as it used to be the only one.
+  static String _key(String name, Language language) =>
+      language == Language.pl ? name : '$name.${language.code}';
 
-  Future<bool> isApproved(String word) => _source == DictionarySource.local
-      ? LocalDictionaryHelper.isApproved(word)
-      : RemoteDictionaryHelper.isApproved(word);
-
-  Future<void> download(void Function(double) onProgress) async {
-    await LocalDictionaryHelper.download(onProgress);
-    _isDownloaded = true;
-    setSource(DictionarySource.local);
+  DictionarySource sourceOf(Language language) {
+    final saved = DictionarySource.values
+        .asNameMap()[_prefs.getString(_key('dictionarySource', language))];
+    if (saved == null) return DictionarySource.remote;
+    return saved == DictionarySource.local && !isDownloaded(language)
+        ? DictionarySource.remote
+        : saved;
   }
 
-  void setSource(DictionarySource value) {
-    _source = value;
-    _prefs.setString('dictionarySource', value.name);
+  void setSource(Language language, DictionarySource value) {
+    _prefs.setString(_key('dictionarySource', language), value.name);
     notifyListeners();
   }
 
-  void setRemembered(bool value) {
-    _remembered = value;
-    _prefs.setBool('rememberedSource', value);
+  /// Whether not to ask about the source before every game.
+  bool isRemembered(Language language) =>
+      _prefs.getBool(_key('rememberedSource', language)) ?? false;
+
+  void setRemembered(Language language, bool value) {
+    _prefs.setBool(_key('rememberedSource', language), value);
     notifyListeners();
+  }
+
+  Future<bool> isApproved(Language language, String word) =>
+      sourceOf(language) == DictionarySource.local
+      ? LocalDictionaryHelper.isApproved(language, word)
+      : RemoteDictionaryHelper.isApproved(language, word);
+
+  Future<void> download(
+    Language language,
+    void Function(double) onProgress,
+  ) async {
+    await LocalDictionaryHelper.download(language, onProgress);
+    _downloaded.add(language);
+    setSource(language, DictionarySource.local);
   }
 }

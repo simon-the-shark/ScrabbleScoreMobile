@@ -3,13 +3,18 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
+import '../l10n/l10n.dart';
+import '../models/language.dart';
+
 class SpeechToTextWidget extends StatefulWidget {
-  const SpeechToTextWidget({
+  const SpeechToTextWidget(
+    this.language, {
     super.key,
     required this.onStart,
     required this.onResult,
   });
 
+  final Language language;
   final VoidCallback onStart;
   final void Function(String) onResult;
 
@@ -24,6 +29,7 @@ class _SpeechToTextWidgetState extends State<SpeechToTextWidget> {
 
   Future<void> _start() async {
     widget.onStart();
+    final l10n = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
     var available = false;
     try {
@@ -34,13 +40,7 @@ class _SpeechToTextWidgetState extends State<SpeechToTextWidget> {
     if (!mounted) return;
     setState(() => _unavailable = !available);
     if (!available) {
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Rozpoznawanie mowy niedostępne, brakuje uprawnień lub jest niedostępne na urządzeniu.',
-          ),
-        ),
-      );
+      messenger.showSnackBar(SnackBar(content: Text(l10n.speechUnavailable)));
       return;
     }
     // The plugin is a singleton, so callbacks have to be replaced each time.
@@ -56,7 +56,7 @@ class _SpeechToTextWidgetState extends State<SpeechToTextWidget> {
       },
       listenOptions: SpeechListenOptions(
         partialResults: true,
-        localeId: 'pl_PL',
+        localeId: widget.language.speechLocale,
       ),
     );
     _update();
@@ -89,7 +89,7 @@ class _SpeechToTextWidgetState extends State<SpeechToTextWidget> {
       ),
       child: FloatingActionButton(
         heroTag: 'speech_to_text',
-        tooltip: 'Powiedz słowo',
+        tooltip: context.l10n.sayWord,
         backgroundColor: listening ? Colors.indigoAccent : Colors.indigo,
         foregroundColor: listening ? Colors.yellow : Colors.white,
         onPressed: listening ? _speech.stop : _start,

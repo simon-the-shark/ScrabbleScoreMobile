@@ -1,8 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../config.dart';
-
-const dictionaryName = 'sjp-20200717';
+import '../models/language.dart';
 
 class RemoteDictionaryHelper {
   static final _dio = Dio(
@@ -12,23 +11,26 @@ class RemoteDictionaryHelper {
       receiveTimeout: const Duration(seconds: 30),
     ),
   );
-  static final Map<String, bool> _cache = {};
+  static final Map<(Language, String), bool> _cache = {};
 
-  static Future<bool> isApproved(String word) async {
-    final cached = _cache[word];
+  static Future<bool> isApproved(Language language, String word) async {
+    final cached = _cache[(language, word)];
     if (cached != null) return cached;
     final response = await _dio.get<Map<String, dynamic>>(
-      '/api/v0/sjp/${Uri.encodeComponent(word)}',
+      '/api/v1/dictionaries/${language.code}/${Uri.encodeComponent(word)}',
     );
-    return _cache[word] = response.data!['approved'] as bool;
+    return _cache[(language, word)] = response.data!['approved'] as bool;
   }
 
-  static Future<void> download(String path, void Function(double) onProgress) =>
-      _dio.download(
-        '/download/$dictionaryName.zip',
-        path,
-        onReceiveProgress: (received, total) {
-          if (total > 0) onProgress(received / total * 100);
-        },
-      );
+  static Future<void> download(
+    Language language,
+    String path,
+    void Function(double) onProgress,
+  ) => _dio.download(
+    '/download/${language.dictionary.file}.zip',
+    path,
+    onReceiveProgress: (received, total) {
+      if (total > 0) onProgress(received / total * 100);
+    },
+  );
 }
