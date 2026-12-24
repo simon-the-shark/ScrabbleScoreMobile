@@ -33,7 +33,7 @@ jobs:
           ref: update # change to master once the rewrite is merged there
           path: backend
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: "24"
           cache: npm
