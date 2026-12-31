@@ -11,7 +11,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  archive: ^4.8.0
+  archive: ^4.8.3
   dio: ^5.11.1
   intl: ^0.20.3
   material_ui: ^1.14.0
